@@ -17,13 +17,10 @@ FengNiao 项目主要结构：
 
 ## 二、关于命令行工具
 
-关于命令行工具可以看之前这片文章
-
-* FengNiao中如何处理命令行的输入参数？
-
-对于命令行的输入参数处理使用的是一个三方CommandLineKit
-
+* FengNiao 是使用的三方的CommandLineKit库来处理命令行的输入参数
 * 入口main.swift
+
+关于开发命令行工具可以看[使用Swift Package Manager开发命令行工具](https://github.com/kepuna/Study/wiki/%E5%A6%82%E4%BD%95%E4%BD%BF%E7%94%A8-Swift-Package-Manager-%E5%BC%80%E5%8F%91%E5%91%BD%E4%BB%A4%E8%A1%8C%E5%B7%A5%E5%85%B7%EF%BC%9F)
 
 ## 三、 FengNiao 的主要功能如何实现的？
 
