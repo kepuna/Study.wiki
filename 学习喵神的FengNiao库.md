@@ -70,7 +70,6 @@ func allResourceFiles() -> [String: Set<String>] {
             // regularDirExtensions中原来是 ["imageset", "launchimage", "appiconset", "stickersiconset", "complicationset", "bundle"]
             // 处理后 dirPaths 是 [".imageset/", ".launchimage/", ".appiconset/", ".stickersiconset/", ".complicationset/", ".bundle/"]
             // 跳过 dirPaths 里面的资源文件
-            // ？？？ 😯为什么要跳过 ？
             let dirPaths = regularDirExtensions.map { ".\($0)/" }
             for dir in dirPaths where file.contains(dir) {
                 continue fileLoop
