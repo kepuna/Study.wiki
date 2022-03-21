@@ -100,3 +100,99 @@ func allResourceFiles() -> [String: Set<String>] {
         return files
 }
 ```
+### 检索出项目中所有已使用的资源文件名
+
+在项目开发中**经常会在字符串中引用图片资源**，为了避免出现误删除的情况,这里默认**将所有代码文件中的字符串都当成图片资源**来处理.
+
+```swift
+func allUsedStringNames() -> Set<String> {
+        return usedStringNames(at: projectPath)
+}
+    
+// 返回的这个Set集合里存的是已经在文件中使用的 “资源名称字符串”
+func usedStringNames(at path: Path) -> Set<String> {
+        guard let subPaths = try? path.children() else {
+            print("Failed to get contents in path: \(path)".red)
+            return []
+        }
+        
+        // 定义一个数组
+        var result = [String]()
+        for subPath in subPaths {
+            // 略过隐藏文件夹
+            if subPath.lastComponent.hasPrefix(".") {
+                continue
+            }
+            
+            // 略过指定要忽略的文件夹路径
+            if excludedPaths.contains(subPath) {
+                continue
+            }
+            
+            // 对文件夹进行递归查找
+            if subPath.isDirectory {
+                result.append(contentsOf: usedStringNames(at: subPath))
+            } else {
+                // 是不是我们应该查找的文件，比如 .m .mm .swift
+                let fileExt = subPath.extension ?? ""
+                // 当 fileExt 不是 searchInFileExtensions 数组中 "h", "m", "mm", "swift", "xib", "storyboard", "plist" 这些文件类型时，就会进入else
+                guard searchInFileExtensions.contains(fileExt) else {
+                    continue
+                }
+                
+                // 根据文件类型 "h", "m", "mm", "swift", "xib", "storyboard", "plist"
+                // 匹配合适的 searchRules
+                let fileType = FileType(ext: fileExt)
+                
+                // resourceExtensions 是 ["imageset", "jpg", "png", "gif", "pdf"]
+                let searchRules = fileType?.searchRules(extensions: resourceExtensions) ??
+                                  [PlainImageSearchRule(extensions: resourceExtensions)]
+                
+                let content = (try? subPath.read()) ?? ""
+                result.append(contentsOf: searchRules.flatMap {
+                    $0.search(in: content).map { name in
+                        let p = Path(name)
+                        guard let ext = p.extension else { return name }
+                        return resourceExtensions.contains(ext) ? p.lastComponentWithoutExtension : name
+                    }
+                })
+            }
+        }
+        return Set(result)
+}
+```
+
+### 过滤掉已使用的资源
+
+从检索出的所有资源文件的 `[String: Set<String>] 字典`中过滤出掉经使用过的资源字符串 `Set集合`，剩下的就是未使用的资源文件
+
+```swift
+static func filterUnused(from all: [String: Set<String>], used: Set<String>) -> Set<String> {
+        let unusedPairs = all.filter { key, _ in
+            return !used.contains(key) &&
+                   !used.contains { $0.similarPatternWithNumberIndex(other: key) }
+        }
+        return Set( unusedPairs.flatMap { $0.value } )
+}
+```
+
+#### delete掉未使用的资源
+
+找到了未被使用的资源，那么接下来就是删除这些资源文件了。删除之后还需要清理 `project.pbxproj` 里面的资源引用
+
+```swift
+static public func delete(_ unusedFiles: [FileInfo]) -> (deleted: [FileInfo], failed :[(FileInfo, Error)]) {
+        var deleted = [FileInfo]()
+        // 数组里存放的是元祖类型
+        var failed = [(FileInfo, Error)]()
+        for file in unusedFiles {
+            do {
+                try file.path.delete()
+                deleted.append(file)
+            } catch {
+                failed.append((file, error))
+            }
+        }
+        return (deleted, failed)
+}
+```
