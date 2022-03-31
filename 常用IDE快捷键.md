@@ -27,10 +27,10 @@ command +shift + o 打开快速搜索
 
 ### 编辑命令行
 
-Control + A 将插入点移到行的开头
-Control + E将插入点移到行的结尾
-Option + 右箭头键 将插入点前移一个字词
-Option + 左箭头键 将插入点后移一个字词
-Control + U 删除行
-Control + K 删除到行的结尾
+* Control + A 将插入点移到行的开头
+* Control + E将插入点移到行的结尾
+* Option + 右箭头键 将插入点前移一个字词
+* Option + 左箭头键 将插入点后移一个字词
+* Control + U 删除行
+* Control + K 删除到行的结尾
 
