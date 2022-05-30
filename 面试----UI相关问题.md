@@ -45,4 +45,28 @@ GPU拿到这个**位图**之后,会做位图的渲染以及纹理的合成等处
 ### CPU 和GPU都做了哪些事
 在这个整体的过程中,我们看下CPU 和GPU都做了哪些事?
 
+![image](https://user-images.githubusercontent.com/9129983/170971204-366abc06-bfd5-44ba-b985-947cac0aa421.png)
+
+首先,当我们创建了一个UI控件之后.
+
+* 它的显示部分是由CALayer的负责的, CAlayer中的一个contents属性其实就是我们最终要绘制到屏幕上的一个位图
+比如,创建了一个UILabel,它的text是“Hello world”,  那么contents中最终放置的就是一个关于 “Hello world” 的一个文字位图
+
+* 接着,系统会在合适的时间回调给我们一个drawRect:方法, 然后我们可以在此基础之上, 绘制一些自己想要自定义绘制的内容; 绘制好的内容最终会交由Core Animation这个框架提交给OpenGL ES 渲染管线, 完成位图的渲染以及纹理的合成,然后显示到屏幕上
+
+* 这就是一个UI视图怎样显示到屏幕上的一个大概的流程
+
+### CPU做的工作
+
+可以看出OpenGL左边的流程都是发生在CPU中的, CPU和GPU在整个图像显示过程中都具体做了哪些工作那?
+![image](https://user-images.githubusercontent.com/9129983/170971683-6bc384a6-fead-4e61-bfd9-05e18e046127.png)
+CPU大概会做下面几个工作:
+1. 完成UI的布局 (其实就是设置控件的frame、size等计算)
+2. 完成UI的绘制(比如调用:drawRect方法)
+3. 做一些准备工作(比如: UIImage图片的解码工作)
+4. 将位图提交到总线 交给GPU(比如由 Core Animation框架完成提交) 
+
+### GPU做的工作
+
+![image](https://user-images.githubusercontent.com/9129983/170971916-4defd94a-ee03-4745-8bdc-6407248bff54.png)
 
