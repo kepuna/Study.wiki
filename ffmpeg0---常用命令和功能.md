@@ -92,3 +92,43 @@ FFmpeg处理音视频的流程,可以理解成一张地图. 掌握主线,包括�
 | -layouts | 显示channel名称 |
 | -colors | 显示识别的颜色名称 |
 
+```shell
+# 查询可用格式
+ffmpeg -formats | more   ##（｜ more 是分页显示）
+
+# 列出avfoundation支持的所有设备
+ffmpeg -f avfoundation -list_devices true -i “"
+
+# 查询PCM
+ffmpeg -formats | grep PCM
+```
+
+## 五、FFmpeg常用的录制命令
+
+录制命令是ffmpeg中经常使用的一类命令.
+
+```shell
+# 1.录制屏幕命令
+ffmpeg -f avfoundation -i1 -r30 out.yuv
+
+-f : 指定使用 avfoundation 采集数据
+-i : 指定从哪儿采集数据，它是一个文件索引号 (输入)
+-r : 指定帧率
+out.yuv : 指定输出(yuv是一种原始数据格式,非常大)
+
+# 2.录音命令
+ffmpeg -f avfoundation -i :0 out.wav
+:0 代表音频设备
+```
+<img width="875" alt="image" src="https://user-images.githubusercontent.com/9129983/175763614-a3bbde6f-27f3-4e47-b8c3-2f278c28d6d8.png">
+
+可以使用快捷键 `ctrl+c` 终止录音
+
+## 六、FFmpeg分解与复用命令
+
+**什么是分解与复用命令?**
+说白了,其实就是`文件格式的转换`, 比如将mov文件转成mp4文件, 或者将mp4文件转成mov文件, mp4<->flv... **各种各样的多媒体格式之间互相转换的命令**,都属于分解与复用命令.
+格式转换、将音视频单独分离出来、合成等操作都属于分解与复用.
+
+
+
