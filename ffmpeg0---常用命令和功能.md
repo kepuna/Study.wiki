@@ -130,5 +130,14 @@ ffmpeg -f avfoundation -i :0 out.wav
 说白了,其实就是`文件格式的转换`, 比如将mov文件转成mp4文件, 或者将mp4文件转成mov文件, mp4<->flv... **各种各样的多媒体格式之间互相转换的命令**,都属于分解与复用命令.
 格式转换、将音视频单独分离出来、合成等操作都属于分解与复用.
 
+<img width="889" alt="image" src="https://user-images.githubusercontent.com/9129983/175764858-ce62ed75-213f-41d4-9902-1236e12d75ed.png">
+
+```shell
+# mov转mp4
+ffmpeg -i demo.mov -vcodec copy -acodec copy demo.mp4
+
+# mp4转flv
+ffmpeg -i demo.mp4 -vcodec copy -acodec copy demo.flv
+```
 
 
