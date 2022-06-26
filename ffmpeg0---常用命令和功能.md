@@ -135,9 +135,42 @@ ffmpeg -f avfoundation -i :0 out.wav
 ```shell
 # mov转mp4
 ffmpeg -i demo.mov -vcodec copy -acodec copy demo.mp4
+-i: 输入文件
+-vcodec copy: 视频编码处理方式
+-acodec copy: 音频编码处理方式 
 
 # mp4转flv
 ffmpeg -i demo.mp4 -vcodec copy -acodec copy demo.flv
 ```
 
+## 七、FFmpeg处理原始数据的命令
+这里所说的原始数据,就是指ffmpeg解码后的数据,对于音频就是`PCM`数据,对于视频就是`YU`V数据.
 
+### FFmpeg提取YUV数据
+
+```shell
+ffmpeg -i test1.mp4 -an -c:v rawvideo -pix_fmt yuv420p  out.yuv
+-an中的a代表audio, n代表no, 这个参数表明这条命令输出的结果中是不包含音频的
+-c:v 代表对视频进行编码,  rawvideo代表对视频原始数据进行编码, 既然是原始数据,我们就必须给它指定一个像素格式
+这里指定的像素格式就是 yuv420p (即yuv4:2:0, 也是做音视频处理中最常用的一种像素格式, yuv4:4:4, yuv4:2:2都不是特别常用)
+
+#  Stream #0:0[0x1](und): Video: h264 (Main) (avc1 / 0x31637661), yuv420p(tv, smpte170m/smpte170m/bt709, progressive), 320x176, 300 kb/s, 25 fps, 25 tbr, 90k tbn (default)  
+#抽取yuv数据的像素 320x176
+
+# 使用ffplay播放一下yuv, 必须通过-s指定像素大小
+ffplay -s 320x176 out.yuv
+
+# Input #0, rawvideo, from 'out.yuv':
+   Duration: 00:00:10.00, start: 0.000000, bitrate: 16896 kb/s
+   Stream #0:0: Video: rawvideo (I420 / 0x30323449), yuv420p, 320x176, 16896 kb/s, 25 tbr, 25 tbn
+```
+
+### FFmpeg提取PCM数据
+
+```
+ffmpeg -i V_003.mp4 -vn -ar 44100 -ac 2 -f s16be  003.pcm
+-vn 这个参数表明这条命令输出的结果中是不包含视频的
+-ar a代表audio, r代表的是rate采样率 44100
+-ac2 a代表audio, c代表channel声道, 2代表双声道(左声道和右声道)
+-f 指定数据存储格式 s16le
+```
