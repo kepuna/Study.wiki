@@ -111,14 +111,14 @@ ffmpeg -formats | grep PCM
 # 1.录制屏幕命令
 ffmpeg -f avfoundation -i1 -r30 out.yuv
 
--f : 指定使用 avfoundation 采集数据
--i : 指定从哪儿采集数据，它是一个文件索引号 (输入)
--r : 指定帧率
-out.yuv : 指定输出(yuv是一种原始数据格式,非常大)
+#-f : 指定使用 avfoundation 采集数据
+#-i : 指定从哪儿采集数据，它是一个文件索引号 (输入)
+#-r : 指定帧率
+#out.yuv : 指定输出(yuv是一种原始数据格式,非常大)
 
 # 2.录音命令
 ffmpeg -f avfoundation -i :0 out.wav
-:0 代表音频设备
+#:0 代表音频设备
 ```
 <img width="875" alt="image" src="https://user-images.githubusercontent.com/9129983/175763614-a3bbde6f-27f3-4e47-b8c3-2f278c28d6d8.png">
 
@@ -135,9 +135,9 @@ ffmpeg -f avfoundation -i :0 out.wav
 ```shell
 # mov转mp4
 ffmpeg -i demo.mov -vcodec copy -acodec copy demo.mp4
--i: 输入文件
--vcodec copy: 视频编码处理方式
--acodec copy: 音频编码处理方式 
+#-i: 输入文件
+#-vcodec copy: 视频编码处理方式
+#-acodec copy: 音频编码处理方式 
 
 # mp4转flv
 ffmpeg -i demo.mp4 -vcodec copy -acodec copy demo.flv
@@ -167,10 +167,13 @@ ffplay -s 320x176 out.yuv
 
 ### FFmpeg提取PCM数据
 
-```
-ffmpeg -i V_003.mp4 -vn -ar 44100 -ac 2 -f s16be  003.pcm
--vn 这个参数表明这条命令输出的结果中是不包含视频的
--ar a代表audio, r代表的是rate采样率 44100
--ac2 a代表audio, c代表channel声道, 2代表双声道(左声道和右声道)
--f 指定数据存储格式 s16le
+```shell
+ffmpeg -i test1.mp4 -vn -ar 44100 -ac 2 -f s16be out.pcm
+
+#-vn 这个参数表明这条命令输出的结果中是不包含视频的
+#-ar a代表audio, r代表的是rate采样率 44100
+#-ac2 a代表audio, c代表channel声道, 2代表双声道(左声道和右声道)
+#-f 指定数据存储格式 s16le
+
+ffplay -ar 44100 -ac 2 -f s16be out.pcm
 ```
