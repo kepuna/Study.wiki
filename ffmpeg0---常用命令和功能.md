@@ -187,7 +187,28 @@ ffplay -ar 44100 -ac 2 -f s16be out.pcm
 
 学习滤镜的工作原理之前,必须非常清楚之前说的**ffmpeg处理音视频流程那张图**.所有滤镜的处理,其实都是对`解码后的数据帧`进行处理.
 
+```shell
+# 使用滤镜crop做裁剪
+ffmpeg -i test1.mp4 -vf crop=in_w-200:in_h-200 -c:v libx264 -c:a copy out.mp4
+
+#-vf 代表视频滤镜
+#crop代表滤镜
+#in_w-200 代表将宽度减少200
+#in_h-200 代表将高度减少200
+#-c:v 告诉ffmpeg使用的视频编码器是 libx264
+#-c:a 是指定音频编码器 copy是代表不对音频做特殊处理
+```
+
+## 九、FFmpeg裁剪与合并命令
+
 ### FFmpeg音视频裁剪
+
+```shell
+ffmpeg -i in.mp4 -ss 00:00:00 -t 10 out.ts
+
+-ss 指定裁剪的起始位置
+-t 指定裁剪多长时间 10 秒
+```
 ### FFmpeg音视频合并
 ### FFmpeg视频转图片
 ### FFmpeg图片转视频
