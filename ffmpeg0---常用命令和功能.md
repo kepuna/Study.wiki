@@ -186,6 +186,8 @@ ffplay -ar 44100 -ac 2 -f s16be out.pcm
 ### 滤镜命令的工作原理
 
 学习滤镜的工作原理之前,必须非常清楚之前说的**ffmpeg处理音视频流程那张图**.所有滤镜的处理,其实都是对`解码后的数据帧`进行处理.
+![image](https://user-images.githubusercontent.com/9129983/176378991-20ddc83e-7a2d-4306-845e-ecec040ef21b.png)
+
 
 ```shell
 # 使用滤镜crop做裁剪
