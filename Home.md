@@ -13,15 +13,17 @@
 ## Shell脚本
 
 * Shell入门 https://github.com/kepuna/Study/wiki/Shell%E5%85%A5%E9%97%A8
+* Shell正则表达式 https://github.com/kepuna/Study/wiki/Shell%E6%AD%A3%E5%88%99%E8%A1%A8%E8%BE%BE%E5%BC%8F
+* Shell命令遇到错误汇总 https://github.com/kepuna/Study/wiki/Shell%E5%91%BD%E4%BB%A4%E9%81%87%E5%88%B0%E9%94%99%E8%AF%AF%E6%B1%87%E6%80%BB
 * vim操作指南 https://github.com/kepuna/Study/wiki/vim%E6%93%8D%E4%BD%9C%E6%8C%87%E5%8D%97
 * MAC设置环境变量PATH 和查看PATH https://github.com/kepuna/Study/wiki/MAC%E8%AE%BE%E7%BD%AE%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8FPATH-%E5%92%8C%E6%9F%A5%E7%9C%8BPATH
 
-## 调试
-
-## 开源项目分析
+## C/C++学习
 
 ## FFmpeg
 * ffmpeg0 常用命令和功能 https://github.com/kepuna/Study/wiki/ffmpeg0---%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4%E5%92%8C%E5%8A%9F%E8%83%BD
+
+## 开源项目分析
 
 ## Xcode
 
