@@ -10,6 +10,12 @@
 * 如何使用 Swift Package Manager 开发命令行工具？https://github.com/kepuna/Study/wiki/%E5%A6%82%E4%BD%95%E4%BD%BF%E7%94%A8-Swift-Package-Manager-%E5%BC%80%E5%8F%91%E5%91%BD%E4%BB%A4%E8%A1%8C%E5%B7%A5%E5%85%B7%EF%BC%9F
 * 学习FengNiao库 https://github.com/kepuna/Study/wiki/%E5%AD%A6%E4%B9%A0FengNiao%E5%BA%93
 
+## Shell脚本
+
+* Shell入门 https://github.com/kepuna/Study/wiki/Shell%E5%85%A5%E9%97%A8
+* vim操作指南 https://github.com/kepuna/Study/wiki/vim%E6%93%8D%E4%BD%9C%E6%8C%87%E5%8D%97
+* MAC设置环境变量PATH 和查看PATH https://github.com/kepuna/Study/wiki/MAC%E8%AE%BE%E7%BD%AE%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8FPATH-%E5%92%8C%E6%9F%A5%E7%9C%8BPATH
+
 ## 调试
 
 ## 开源项目分析
