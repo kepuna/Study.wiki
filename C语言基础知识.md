@@ -1,3 +1,206 @@
+## ✅十二、深入理解字符串
+
+### 字符串的几种形式
+
+* 字符数组  `char buf[128] = “hello”`;
+* `char*`指针
+* 字符串常量   `“hello,world”`
+
+注意：他们都是char*类型
+
+
+### 字符串常量
+
+```c
+左侧：const char*类型 
+右侧：也是const char*类型
+const char* str = “hello,world”;
+```
+
+字符串常量的类型是const char*，它本身表示一个内存地址，该地址存放了一串字符
+
+**为什么是const char*类型？**
+
+此内存是只读的，在常量数据区
+
+**为什么不需要长度信息？**
+
+C风格字符串不需要另外指定长度，因为规定了结束字符,当到结束符时，认为字符串结束.
+
+### 字符串操作
+
+#### 1、字符串的遍历
+
+```c
+遍历：访问字符串的每个字符
+
+int show_string (const char* str)
+{
+	for(int i=0;  ; i++)
+	{
+		char ch = str[i];
+		if(ch == 0) 
+			break; // 发现结束符
+
+		printf("%c ", ch);
+	}
+	return 0;
+}
+```
+
+#### 2、字符串的长度
+
+字符串长度：是指从头开始，一直到结束符，中间的字符的个数
+
+```c
+// 例如：
+// 长度为2
+char str[128] = {'h', 'e', 0 , 'n','i', 'c', 'e'};
+// 长度为0
+char str[128] = {0, 'h', 'e', 0 , 'n','i', 'c', 'e'};
+
+
+int get_length (const char* p)
+{
+	int count = 0;
+	while( p[count] ) 
+		count ++;	
+	return count;
+}
+```
+
+#### 3、字符串的复制
+
+复制字符串，是指将一个字符串的内容复制到目标字符串，包括结束符。
+（注：结束符之后的无效数据不被复制）
+
+```c
+char  src [] = "hello";  // 源
+char  dst[128];     // 目标
+int i = 0;
+while (1)
+{
+   dst[i] = src[i] ; 
+   if(src [i] == 0) break;   
+   i ++;
+}
+```
+
+关于复制，注意两点：
+
+* 目标缓冲区要足够大，避免越界
+* 以下并非复制：
+```c
+char buf[128] = "hello";
+char* p = buf;  // 这不是复制！！
+```
+复制是指字符串中的每一个字节的复制 
+
+
+#### 4、字符串的比较
+
+比较方法：逐个字符依次比较，当所有字符全部相同时才认为两者相等。-1, 0, 1
+
+例如：第5个字符分出高低
+Jack  : 'J'  'a'  'c'  'k'  '\0'
+Jacky : 'J'  'a'  'c'  'k'  'y'   '\0'
+
+例如：第2个字符分出高下，剩余字符不再比较
+Jack  : 'J'  'a'  'c'  'k'  '\0'
+John  : 'J'  'o'  'h'  'n'  '\0' 
+
+**初学者最易犯的错误：**
+
+```c
+char input[128];
+scanf("%s", input);
+if(input =="yes") // 这比较的是两个地址，永远不会相等
+{
+    printf("OK");
+}
+else
+{
+    printf("Cancel");
+}
+```
+
+#### 5、删除字符
+
+从一个字符串中间删除一个字符
+
+例如，char str[10] = "hello"
+![image.png](https://upload-images.jianshu.io/upload_images/2470124-80cd4043c631f090.png?imageMogr2/auto-orient/strip%7CimageView2/2/w/1240)
+
+删除 'e' , 后面的字符需要前移
+![image.png](https://upload-images.jianshu.io/upload_images/2470124-549f29a302954d82.png?imageMogr2/auto-orient/strip%7CimageView2/2/w/1240)
+
+"hllo"
+
+所以，从字符串中间删除字符，这个操作是一个成本比较高的操作。每次都要移动很多数据。
+
+ (解释什么叫成本：指所需的cpu或内存资源)
+
+```c
+void erase(char text[], int index)
+{
+	int len = strlen(text);
+	for(int i = index; i<len ; i++)
+	{
+		text[i] = text[i + 1]; // 后面的字符前移
+	}
+}
+
+// 如果只是删除末尾的字符，则成本较低，只需一行代码
+text[len-1] = 0;
+
+```
+
+如果要从一个字符串里删除多个不相邻的字符，则最佳方案是复制一份。这样只拷贝一次。(或拷贝2次）
+
+比如，把一个字符串里的所有的 'a' 删掉。
+
+字符串 
+ `"China is a great country with a long history"`
+按前面的删除方法，有4个'a'，要移动4次数据，这个成本太高了。
+
+用复制的方法替代删除 
+```c
+void erase(char text[], char del)
+{
+	int len = strlen(text); // 原字符串长度
+
+	int count = 0;
+	char* copy = (char*) malloc(len + 1);
+	for(int i=0; i<len; i++)
+	{
+		char ch = text[i];
+		if(ch != del )
+		{
+			copy[count] = ch;
+			count ++;
+		}
+	}
+	copy[count] = 0; // 添加结束符
+	
+	strcpy(text, copy); // 拷回原字符串
+	free(copy); // 释放内存
+}
+
+```
+
+#### 6、插入字符
+
+向一个字符串中间插入字符
+* 同样地，也是成本比较高的操作，需要移动大量数据
+* 需要保证目标缓冲区足够大，防止越界
+
+用复制的方法替代插入
+
+```c
+void insert(char text[], int index, char ins)
+{
+}
+```
 
 ## ✅ 十一、位运算
 
