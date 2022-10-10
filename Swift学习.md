@@ -610,7 +610,7 @@ public func unusedFiles() throws -> [FileInfo] {
 
 ### 八、swift 语法 do-catch & try错误处理模式
 
-## 一、 do-catch & try
+#### do-catch & try
 
 语法格式
 
@@ -650,7 +650,7 @@ do {
 
 try 后面必须接用throws修饰的函数，当这个函数发送错误并throw error 时，由catch语句来捕捉并进行处理。
 
-## 二、throws 关键字
+#### throws 关键字
 
 可以抛出错误的方法必须在方法声明的后面加上 `throws`关键字表示该方法可以抛出错误。
 * 当方法没有返回值时，throws放在参数后面；
