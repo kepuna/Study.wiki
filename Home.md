@@ -20,6 +20,8 @@
 
 ## C/C++学习
 
+* C语言基础知识 https://github.com/kepuna/Study/wiki/C%E8%AF%AD%E8%A8%80%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86
+
 ## FFmpeg
 * ffmpeg0 常用命令和功能 https://github.com/kepuna/Study/wiki/ffmpeg0---%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4%E5%92%8C%E5%8A%9F%E8%83%BD
 
@@ -40,5 +42,6 @@
 * Android Studio快捷键 https://github.com/kepuna/Study/wiki/Android-Studio-%E5%BF%AB%E6%8D%B7%E9%94%AE
 * Xcode快捷键 https://github.com/kepuna/Study/wiki/XCode%E5%B8%B8%E7%94%A8%E5%BF%AB%E6%8D%B7%E9%94%AE
 * VS Code快捷键 https://github.com/kepuna/Study/wiki/VS-Code%E5%BF%AB%E6%8D%B7%E9%94%AE
+* Mac终端常用快捷键 https://github.com/kepuna/Study/wiki/Mac%E7%BB%88%E7%AB%AF%E5%B8%B8%E7%94%A8%E5%BF%AB%E6%8D%B7%E9%94%AE
 
 ## 技术书籍读书笔记
