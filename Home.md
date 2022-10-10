@@ -1,12 +1,21 @@
 ## iOS技术点
 
+* KVC原理 https://github.com/kepuna/Study/wiki/KVC%E5%8E%9F%E7%90%86
+* KVO 使用指南&原理 https://github.com/kepuna/Study/wiki/KVO-%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97&%E5%8E%9F%E7%90%86
+* 面试UI相关问题 https://github.com/kepuna/Study/wiki/%E9%9D%A2%E8%AF%95-UI%E7%9B%B8%E5%85%B3%E9%97%AE%E9%A2%98
+
 ## Swift技术点
+
+* Swift学习 https://github.com/kepuna/Study/wiki/Swift%E5%AD%A6%E4%B9%A0
+* 如何使用 Swift Package Manager 开发命令行工具？https://github.com/kepuna/Study/wiki/%E5%A6%82%E4%BD%95%E4%BD%BF%E7%94%A8-Swift-Package-Manager-%E5%BC%80%E5%8F%91%E5%91%BD%E4%BB%A4%E8%A1%8C%E5%B7%A5%E5%85%B7%EF%BC%9F
+* 学习FengNiao库 https://github.com/kepuna/Study/wiki/%E5%AD%A6%E4%B9%A0FengNiao%E5%BA%93
 
 ## 调试
 
 ## 开源项目分析
 
 ## FFmpeg
+* ffmpeg0 常用命令和功能 https://github.com/kepuna/Study/wiki/ffmpeg0---%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4%E5%92%8C%E5%8A%9F%E8%83%BD
 
 ## Xcode
 
