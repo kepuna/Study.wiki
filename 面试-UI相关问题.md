@@ -1,3 +1,9 @@
+* UIView和CALayer
+* 图像显示原理
+* UI卡顿、掉帧
+* UI绘制原理 / 异步绘制
+* 离屏渲染
+
 ## ✅ UIView 和CALayer
 
 UIView和CALayer是一个**平行的层级关系**，每一个UIView都有一个CALayer实例的图层属性，也就是所谓的backing layer，视图的职责就是创建并管理这个图层，Layer图层才是真正用来在屏幕上显示和做动画。
@@ -67,4 +73,93 @@ CPU大概会做下面几个工作:
 ### GPU做的工作
 
 ![image](https://user-images.githubusercontent.com/9129983/170971916-4defd94a-ee03-4745-8bdc-6407248bff54.png)
+
+**GPU渲染管线**其实就是OpenGL 管线的操作
+
+我们常说的`FPS=60` ,就是每秒钟会有60帧的画面更新,  相当于每隔60分之1 秒,也就是`16.7ms毫秒`就要产生一帧画面, 这16.7毫秒内就要由**CPU和GPU协同合作来完成最终的一帧画面**,  CPU花一定的时间做`UI的布局,文本的绘制、图片的解码,位图的提交`等工作, GPU花时间做`位图的渲染,纹理的处理`等工作。
+
+## ✅ UI掉帧、卡顿原因
+
+![image](https://user-images.githubusercontent.com/9129983/195061821-46edc4cc-0c2f-4bbb-995b-8dd320313ccc.png)
+假如,`CPU`完成工作的时间比较长, 然后留给GPU的时间就比较少了, `GPU`要完成最终的一帧画面时,就超过了`16.7`毫秒, 这样的话在下一帧`VSync信号`到来的时候, 我们没有准备好当下这一帧要显示的画面,  由此发生了掉帧,我们在屏幕上看到的效果就是卡顿, 这就是UI卡顿掉帧的原因。
+
+知道了UI掉帧、卡顿的原因, 那么我们就可以基于此,来提出一些`UITableView、UIScrollVIew`的一些滑动优化方案了。
+
+## ✅ 滑动优化方案
+### 基于CPU: 节省CPU工作的时间的优化方案
+* 对象创建、调整对象创建时间，销毁时间
+* 预排版（布局计算，文本计算）
+* 预渲染（文本异步绘制，图片编解码等）
+### 基于GPU优化
+* 减少离屏渲染（设置layer圆角，设置alpha等都会触发离屏渲染）
+* 通过CPU的异步渲染异步绘制来减轻GPU的工作
+
+## ✅ UIView 的绘制原理
+
+当我们调用了`UIView`的`setNeedsDisplay`方法之后,实际上并没有立即发生当前视图的绘制工作, 而是在之后的**某一时机才开始视图的真正绘制工作** .
+
+**究竟在哪个时机开始真正绘制工作的那** ?? 看下面这幅图: 
+
+![image](https://user-images.githubusercontent.com/9129983/195063810-d89883f0-135c-4b80-8756-135798ee469d.png)
+* 调用UIView的`setNeedsDisplay`方法以后, 它会调用
+`view.layer`的同名方法`setNeedsDisplay`, 相当于是在当前layer上面**打上了一个脏标记**;
+
+* 然后在**当前runloop将要结束的时候**, 才会调用`CAlayer`的`display方法`,进行**真正的视图绘制工作**. 
+
+* `CAlayer`的`display`方法, 内部实现上,首先会判断 `layer`的`delegate`是否响应 `dispalyerLayer`这个方法, 假如layer的代理不响应dispalyerLayer这个方法,就会**进入到系统的绘制流程**当中; 假如响应`dispalyerLayer`这个方法, 相当于**提供了异步绘制的入口**,给我们异步绘制留有一个余地
+
+### 系统的绘制流程
+
+**这就构成了UIView的绘制原理**, 我们来看看系统的绘制流程是怎样的??
+![image](https://user-images.githubusercontent.com/9129983/195064042-f1196299-67e8-48a1-bbdb-ed8f5c4b1563.png)
+在CALayer内部,它会创建一个`backing store`, 可以理解为是一个`CGContextRef`,  一般在`drawRect`可以通过上下文堆栈中取出的`context`, 其实就是当前控件的`CGContextRef`(也可以说是backing store); 
+
+然后看layer是否有代理,如果没有代理调用`[CALayer drawInContext]`方法; 如果有代理调用 `[layer.delegate drawLayer:inContext:]` 方法,然后做当前视图的绘制工作, 然后在一个合适的时机,给予我们一个`drawRect`的回调方法, 所以,我们就**可以通过重写drawRect这个入口, 完成一些自定义绘制的操作**
+
+无论是哪个分支, 最后都是由CAlayer 上传backing store(backing store我们可理解成位图)到GPU
+
+### UI控件的异步绘制
+了解了**UIView的绘制原理**,我们来看看**UI控件的异步绘制**是怎么回事 ??
+![image](https://user-images.githubusercontent.com/9129983/195064289-ec71a003-d7d4-4231-837b-b9ce54f9a0ba.png)
+
+如果`layer的代理`实现了`displayerLayer方法`的话, 就可以进入异步绘制的流程
+
+### 异步绘制的机制和流程
+通过一张时序图来**了解异步绘制的机制**和流程
+![image](https://user-images.githubusercontent.com/9129983/195064595-79046009-5ecc-4baa-9386-a6df770cbbb9.png)
+
+**左侧是主队列,右侧是全局并发队列**
+
+假如在某一时机调用了View的 `setNeedsDisplay`方法之后,那么在当前`runloop将要结束`的时候, 会由系统调用当前`CALayer`的`display`方法;
+
+如果**当前layer的代理**实现了`displayLayer`这个方法时, 就会调用代理的`displayLayer`方法, 然后会通过子线程的切换, 在**子线程中去完成位图的绘制** ,此时,主线程就可以做一些其他的工作(other works);
+
+在子线程中主要是通过`CGBitmapContextCreate` 创建一个位图上下文,
+然后通过`Core Graphic`的一些API做**当前控件的一些绘制工作**, 然后在通过`CGBitmapContextCreateImage`函数生成一个`CGImage`图片, 然后再回到主队列当中,  把这个`CGImage` 位图设置给`CALayer`的`contents`属性, **这样就完成了一个UI控件异步绘制的过程**.
+
+## ✅ 离屏渲染
+**On-Screen Rendering**
+
+意为当前屏幕渲染, 指的是GPU的渲染操作是在当前**用于显示的屏幕缓冲区**中进行
+
+**Off-Screen Rendering**
+
+意为离屏渲染, 指的是GPU在当前屏幕缓冲区以外**新开辟一个缓冲区进行渲染**操作
+
+由此,可见离屏渲染需要额外开辟和销毁缓冲区,所以会耗性能。
+
+### 何时会触发离屏渲染?
+* 圆角设置时(当和maskToBounds一起使用时才会触发)
+* 图层蒙版
+* 阴影设置
+* 光栅化
+
+### 为什么要避免离屏渲染?
+**初、中级回答**
+
+想一想图像显示原理的内容, 我们知道离屏渲染是发生在GPU层面的, 是因为离屏渲染触发了OpenGL的多通道渲染管线,创建了新的渲染缓冲区,产生了额外的开销, 要将多通道的结果做一个最终的合成,同时还会涉及到上下文切换, 所以我们需要避免离屏渲染
+
+**高级回答**
+
+在触发离屏渲染时,会增加GPU的工作量, 而增加了GPU的工作量很有可能导致GPU和CPU加起来的耗时总和超过16.7毫米 ,就可能导致UI的卡顿和掉帧,所以我们需要避免离屏渲染
 
