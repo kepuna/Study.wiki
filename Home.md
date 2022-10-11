@@ -1,9 +1,7 @@
 ## iOS技术点
 
 * ❤️ 知识体系结构 https://github.com/kepuna/Study/wiki/iOS%E7%9F%A5%E8%AF%86%E4%BD%93%E7%B3%BB
-* 面试UI相关问题 https://github.com/kepuna/Study/wiki/%E9%9D%A2%E8%AF%95-UI%E7%9B%B8%E5%85%B3%E9%97%AE%E9%A2%98
-* 多线程 https://github.com/kepuna/Study/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B
-* 线程同步&锁 https://github.com/kepuna/Study/wiki/%E7%BA%BF%E7%A8%8B%E5%90%8C%E6%AD%A5&%E9%94%81
+
 
 ## Swift技术点
 
