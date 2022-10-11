@@ -14,7 +14,7 @@
 * 常用第三方实现原理
 ```
 
-### UI视图部分
+### UI视图部分 https://github.com/kepuna/Study/wiki/UI%E7%9B%B8%E5%85%B3%E9%97%AE%E9%A2%98
 
 * UITableView相关
 * 事件传递 & 视图响应
@@ -28,7 +28,8 @@
 * 分类的本质
 * 关联对象的本质
 * 扩展、代理
-* KVO、KVC底层原理
+* KVC原理 https://github.com/kepuna/Study/wiki/KVC%E5%8E%9F%E7%90%86
+* KVO使用指南&原理 https://github.com/kepuna/Study/wiki/KVO-%E4%BD%BF%E7%94%A8%E6%8C%87%E5%8D%97&%E5%8E%9F%E7%90%86
 * NSNotification实现原理
 * 属性关键字
 
