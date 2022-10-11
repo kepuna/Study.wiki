@@ -59,14 +59,13 @@
 * Block的内存管理
 * 循环引用
 
-### 多线程
+### 多线程 https://github.com/kepuna/Study/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B
 
 * GCD各大方法
 * NSOperation / NSOperationQueue
 * NSThread
 * pthread的运用
-* 线程同步、资源共享
-* 互斥锁、自旋锁、递归锁
+* 线程同步&锁（互斥锁、自旋锁、递归锁）https://github.com/kepuna/Study/wiki/%E7%BA%BF%E7%A8%8B%E5%90%8C%E6%AD%A5&%E9%94%81
 
 ### Runloop
 
