@@ -1,0 +1,121 @@
+## 知识体系
+
+深度剖析一线互联网公司的面试真题, 深入了解`iOS底层`技术机制、原理, 完善iOS技术知识体系
+
+* UI视图
+* OC语言特性
+* Runtime
+* 内存管理
+* Block
+* 多线程&锁
+* Runloop
+* 网络
+* 设计模式
+* 架构/框架
+* 常用算法
+* 常用第三方实现原理
+
+
+### UI视图部分
+
+* UITableView相关
+* 事件传递 & 视图响应
+* 图像显示原理
+* UI卡顿、掉帧
+* UI绘制原理 / 异步绘制
+* 离屏渲染
+
+### OC语言特性面试
+
+* 分类的本质
+* 关联对象的本质
+* 扩展、代理
+* KVO、KVC底层原理
+* NSNotification实现原理
+* 属性关键字
+
+### Runtime相关
+
+* 对象、类对象、元类对象之间关系
+* 消息传递机制
+* 消息转发流程
+* 方法缓存实现
+* Method-Swizzling
+* 动态添加方法
+* Hook原理
+
+### 内存管理
+
+* ARC、MRC
+* 引用计数机制
+* 弱引用表
+* AutoReleasePool 实现原理和机制
+* 循环引用
+
+### Block 
+
+* Block的本质
+* Block 截获变量特性
+* __block 修饰符的本质
+* Block的内存管理
+* 循环引用
+
+### 多线程
+
+* GCD各大方法
+* NSOperation / NSOperationQueue
+* NSThread
+* pthread的运用
+* 线程同步、资源共享
+* 互斥锁、自旋锁、递归锁
+
+### Runloop
+
+* 什么是Runloop
+* Mode/Source/Timer/Oberver
+* 事件循环机制
+* Runloop域NSTimer
+* Runloop于线程之间的关系
+* 常驻线程
+
+### 网络
+
+* HTTP协议各字段含义
+* HTTPS与网络安全
+* TCP/UDP
+* DNS解析
+* Session/ Cookie
+
+### 设计模式
+
+* 设计六大原则
+* 责任链模式
+* 桥接模式
+* ...
+
+
+### 架构/框架设计
+
+* 图片缓存框架设计
+* 时间统计框架设计
+* 复杂页面架构设计
+* 客户端整体架构设计
+
+### 算法
+
+* 字符串反转
+* 链表反转
+* 有序数组合并
+* Hash算法
+* 查找两个子视图的共同父视图
+* 求无序数组当中的中位数
+
+### 第三方库
+
+* AFNetworking
+* SDWebImage
+* RAC
+* AsyncDisplayKit
+
+
+以真题入手,分析其中的技术原理,然后分析企业级的实践来加深印象
