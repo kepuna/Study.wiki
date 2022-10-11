@@ -21,6 +21,7 @@
 ## C/C++学习
 
 * C语言基础知识 https://github.com/kepuna/Study/wiki/C%E8%AF%AD%E8%A8%80%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86
+* C++面向对象编程 https://github.com/kepuna/Study/wiki/C%E2%9E%95%E2%9E%95%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1%E7%BC%96%E7%A8%8B
 
 ## FFmpeg
 * ffmpeg0 常用命令和功能 https://github.com/kepuna/Study/wiki/ffmpeg0---%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4%E5%92%8C%E5%8A%9F%E8%83%BD
