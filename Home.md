@@ -1,7 +1,8 @@
 ## iOS技术点
 
 * ❤️ 知识体系结构 https://github.com/kepuna/Study/wiki/iOS%E7%9F%A5%E8%AF%86%E4%BD%93%E7%B3%BB
-
+* iOS隐私安全设置&openUrl https://github.com/kepuna/Study/wiki/iOS%E9%9A%90%E7%A7%81%E6%9D%83%E9%99%90&openUrl
+* iOS图像处理框架梳理 https://github.com/kepuna/Study/wiki/iOS%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86%E6%A1%86%E6%9E%B6%E6%A2%B3%E7%90%86
 
 ## Swift技术点
 
