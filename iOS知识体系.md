@@ -15,7 +15,7 @@
 ### UI视图部分
 
 * UITableView相关 https://github.com/kepuna/Study/wiki/UITableView%E7%9B%B8%E5%85%B3%E9%97%AE%E9%A2%98
-* 事件传递 & 视图响应
+* 事件传递 & 视图响应 https://github.com/kepuna/Study/wiki/%E4%BA%8B%E4%BB%B6%E4%BC%A0%E9%80%92&%E5%93%8D%E5%BA%94%E9%93%BE
 * 图像显示原理
 * UI卡顿、掉帧
 * UI绘制原理 / 异步绘制
