@@ -1,6 +1,6 @@
 深度剖析一线互联网公司的面试真题, 深入了解`iOS底层`技术机制、原理, 完善iOS技术知识体系。
 ```
-* UI视图 https://github.com/kepuna/Study/wiki/UI%E7%9B%B8%E5%85%B3%E9%97%AE%E9%A2%98
+* UI视图
 * OC语言特性
 * Runtime
 * 内存管理
