@@ -1,20 +1,18 @@
 深度剖析一线互联网公司的面试真题, 深入了解`iOS底层`技术机制、原理, 完善iOS技术知识体系。
-```
-* UI视图
+* UI视图部分 https://github.com/kepuna/Study/wiki/UI%E7%9B%B8%E5%85%B3%E9%97%AE%E9%A2%98
 * OC语言特性
 * Runtime
 * 内存管理
 * Block
-* 多线程&锁
+* 多线程&锁 https://github.com/kepuna/Study/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B
 * Runloop
 * 网络
 * 设计模式
 * 架构/框架
 * 常用算法
 * 常用第三方实现原理
-```
 
-### UI视图部分 https://github.com/kepuna/Study/wiki/UI%E7%9B%B8%E5%85%B3%E9%97%AE%E9%A2%98
+### UI视图部分
 
 * UITableView相关 https://github.com/kepuna/Study/wiki/UITableView%E7%9B%B8%E5%85%B3%E9%97%AE%E9%A2%98
 * 事件传递 & 视图响应
@@ -59,7 +57,7 @@
 * Block的内存管理
 * 循环引用
 
-### 多线程 https://github.com/kepuna/Study/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B
+### 多线程 
 
 * GCD各大方法
 * NSOperation / NSOperationQueue
