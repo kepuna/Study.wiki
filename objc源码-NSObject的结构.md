@@ -24,7 +24,15 @@ NSObject中这个`Class类型`究竟是什么？继续探索源码：
 // 可见`objc_class` 继承自  `objc_object`
 typedef struct objc_class *Class;
 struct objc_class : objc_object {
-    //这里省略成员变量以及方法...
+    // Class ISA;
+    Class superclass;
+    cache_t cache;             // formerly cache pointer and vtable
+    class_data_bits_t bits;    // class_rw_t * plus custom rr/alloc flags
+
+    class_rw_t *data() { 
+        return bits.data();
+    }
+    //这里省略部分方法...
 }
 ```
 接着，点到 `objc_object`这个数据结构看下，我们发现跳到了`objc-private.h`文件中
