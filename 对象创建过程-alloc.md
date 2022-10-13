@@ -284,3 +284,5 @@ IMP lookupMethodInClassAndLoadCache(Class cls, SEL sel)
     }
 }
 ```
+
+通过上述流程，一个对象就已经申请内存，并创建了isa指针指向该类。下面就该看看init和new方法是干了什么？？
