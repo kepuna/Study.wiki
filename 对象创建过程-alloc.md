@@ -199,5 +199,88 @@ _class_createInstanceFromZone(Class cls, size_t extraBytes, void *zone,
 }
 
 ```
-* instanceSize(extraBytes) 是计算内存对齐的方法
+* 函数`instanceSize(extraBytes)` 是计算内存对齐的
+* 创建对象失败会调用 函数`_objc_callBadAllocHandler` 
 
+### object_cxxConstructFromClass
+```c++
+// objc-class.mm
+id 
+object_cxxConstructFromClass(id obj, Class cls, int flags)
+{
+    ASSERT(cls->hasCxxCtor());  // required for performance, not correctness
+
+    id (*ctor)(id);
+    Class supercls;
+
+    supercls = cls->superclass;
+
+    // Call superclasses' ctors first, if any.
+    if (supercls  &&  supercls->hasCxxCtor()) {
+        bool ok = object_cxxConstructFromClass(obj, supercls, flags);
+        if (slowpath(!ok)) return nil;  // some superclass's ctor failed - give up
+    }
+
+    // Find this class's ctor, if any.
+    ctor = (id(*)(id))lookupMethodInClassAndLoadCache(cls, SEL_cxx_construct);
+    if (ctor == (id(*)(id))_objc_msgForward_impcache) return obj;  // no ctor - ok
+    
+    // Call this class's ctor.
+    if (PrintCxxCtors) {
+        _objc_inform("CXX: calling C++ constructors for class %s", 
+                     cls->nameForLogging());
+    }
+    if (fastpath((*ctor)(obj))) return obj;  // ctor called and succeeded - ok
+
+    supercls = cls->superclass; // this reload avoids a spill on the stack
+
+    // This class's ctor was called and failed.
+    // Call superclasses's dtors to clean up.
+    if (supercls) object_cxxDestructFromClass(obj, supercls);
+    if (flags & OBJECT_CONSTRUCT_FREE_ONFAILURE) free(obj);
+    if (flags & OBJECT_CONSTRUCT_CALL_BADALLOC) {
+        return _objc_callBadAllocHandler(cls);
+    }
+    return nil;
+}
+```
+
+### lookupMethodInClassAndLoadCache
+
+```c++
+// objc-runtime-new.mm
+/***********************************************************************
+* lookupMethodInClassAndLoadCache.
+* Like lookUpImpOrForward, but does not search superclasses.
+* Caches and returns objc_msgForward if the method is not found in the class.
+**********************************************************************/
+IMP lookupMethodInClassAndLoadCache(Class cls, SEL sel)
+{
+    Method meth;
+    IMP imp;
+
+    // fixme this is incomplete - no resolver, +initialize - 
+    // but it's only used for .cxx_construct/destruct so we don't care
+    ASSERT(sel == SEL_cxx_construct  ||  sel == SEL_cxx_destruct);
+
+    // Search cache first.
+    imp = cache_getImp(cls, sel);
+    if (imp) return imp;
+
+    // Cache miss. Search method list.
+
+    mutex_locker_t lock(runtimeLock);
+
+    meth = getMethodNoSuper_nolock(cls, sel);
+
+    if (meth) {
+        // Hit in method list. Cache it.
+        cache_fill(cls, sel, meth->imp, nil);
+        return meth->imp;
+    } else {
+        // Miss in method list. Cache objc_msgForward.
+        cache_fill(cls, sel, _objc_msgForward_impcache, nil);
+        return _objc_msgForward_impcache;
+    }
+}
+```
