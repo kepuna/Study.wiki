@@ -59,7 +59,7 @@ struct objc_class : objc_object {
 // objc-private.h （OC 2.0）
 struct objc_object {
 private:
-    isa_t isa;
+    isa_t isa; // 只有1个成员变量，它包含了当前对象所属于的类的信息
 public:
     Class ISA();
     Class getIsa();
@@ -82,6 +82,7 @@ union isa_t {
 #endif
 };
 ```
+`isa_t`是一个联合体，这意味着 `isa_t` 中保存的既可以是一个 `Class`类型的指针，也可以是一个 64位的 `bits`，但在某一个时刻，只能保存二者中的一个。
 
 ### `cache_t`数据结构
 ```c++
@@ -227,7 +228,11 @@ struct method_t {
     };
 };
 ```
-## 总结
+## 画图总结
+
+### `objc_class`结构图
+![image](https://user-images.githubusercontent.com/9129983/195493165-b02a1f4e-c75d-4370-8d84-a09856c7b68c.png)
+
 ### 整体数据结构图
 ![image](https://user-images.githubusercontent.com/9129983/195488195-a3ad4289-f83e-43f6-85de-698d924a217e.png)
 
