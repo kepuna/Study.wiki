@@ -228,7 +228,17 @@ struct method_t {
 };
 ```
 ## 总结
-## 整体数据结构图
+### 整体数据结构图
 ![image](https://user-images.githubusercontent.com/9129983/195488195-a3ad4289-f83e-43f6-85de-698d924a217e.png)
 
+* `objc_object` 结构体中只有一个 `isa_t` 类型的成员变量`isa`
+* `objc_class` 继承自`objc_object`  
+    * 所以有一个成员变量`isa`
+    * 成员变量 `superclass` 指向了该类的父类
+    * 成员变量 `cache` 中缓存了最近调用过的方法
+    * 成员变量 `bits` 它是 `class_data_bits_t` 这种数据结构。主要包含类的一些基本信息，比如说：
+        * 我们为这个类定义的成员变量、属性、方法列表
+        * 包括通过分类添加的成员列表、方法列表、属性等信息都保存在这个数据结构当中
+* `class_data_bits_t` 其实是对`class_rw_t`的封装
+* `class_rw_t` 又包含了`class_ro_t`, `methods`…
 
