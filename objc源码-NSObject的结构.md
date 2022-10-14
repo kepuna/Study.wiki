@@ -92,3 +92,12 @@ public:
 }
 ```
 当时我一看，怎么这个`objc_object` 会定义两个不通的数据结构🤔️？？ 后来，恍然明白，第一个macOS是系统自己的，不是咱们下载的`objc4-750源码`的。
+
+这个`NSObject.mm`文件中包含了下面这些类和结构体：
+
+* 类 `NSInvocation`
+* 结构体`SideTable`
+* 结构体`macgic_t`
+* 类 `AutoreleasePoolPage`
+* 类  `__NSUnrecognizedTaggedPointer`
+* 剩下的就是`NSObject`的实现
