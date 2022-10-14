@@ -14,16 +14,12 @@ Person *person = [[Person alloc] init];
     return _objc_rootAlloc(self);
 }
 
-// Base class implementation of +alloc. cls is not nil.
-// Calls [cls allocWithZone:nil].
 id
 _objc_rootAlloc(Class cls)
 {
     return callAlloc(cls, false/*checkNil*/, true/*allocWithZone*/);
 }
 
-// Call [cls alloc] or [cls allocWithZone:nil], with appropriate 
-// shortcutting optimizations.
 static ALWAYS_INLINE id
 callAlloc(Class cls, bool checkNil, bool allocWithZone=false)
 {
@@ -45,11 +41,15 @@ callAlloc(Class cls, bool checkNil, bool allocWithZone=false)
     return _objc_rootAllocWithZone(self, (malloc_zone_t *)zone);
 }
 ```
-如果`cls->ISA()->hasCustomAWZ()`返回YES，意味着有默认的`allocWithZone`方法，那么就直接对class进行`allocWithZone` 申请内存空间。
+根据代码 `cls->ISA()->hasCustomAWZ()`用来判断`Person类`内部是否重写了 `+ (id)allocWithZone:` 方法
+* 如果`hasCustomAWZ()`返回true，说明重写了，就会执行下面代码 ，接着判断变量 `allocWithZone`
+   * 如果为true则会通过`@selector(allocWithZone:)`调用重写的`+ (id)allocWithZone:` 方法**申请内存空间**
+   * 如果为false会通过`@selector(alloc)`调用系统默认的`alloc`方法**申请内存空间**
+* 如果`hasCustomAWZ()`返回false，就会调用系统的实现 `_objc_rootAllocWithZone`
 
 ### callAlloc 函数分析
 
-#### ISA()
+#### 1、ISA()
 ![image](https://user-images.githubusercontent.com/9129983/195555493-254bcc50-5888-4444-9f9d-45ac2812fca6.png)
 
 ```c++
@@ -98,7 +98,7 @@ struct objc_class : objc_object {
     //这里省略部分方法...
 }
 ```
-#### hasDefaultAWZ
+#### 2、hasDefaultAWZ()
 `hasDefaultAWZ()方法`是用来判断当前class是否有默认的`allocWithZone`
 ```objc
 // objc-runtime-new.h （OC 2.0）
@@ -161,6 +161,7 @@ _class_createInstanceFromZone(Class cls, size_t extraBytes, void *zone,
     ASSERT(cls->isRealized());
 
     // Read class's info bits all at once for performance
+    // 为了提高性能，一次读取objc_class数据结构下的bits
     bool hasCxxCtor = cxxConstruct && cls->hasCxxCtor();
     bool hasCxxDtor = cls->hasCxxDtor();
     bool fast = cls->canAllocNonpointer();
@@ -198,91 +199,52 @@ _class_createInstanceFromZone(Class cls, size_t extraBytes, void *zone,
     return object_cxxConstructFromClass(obj, cls, construct_flags);
 }
 
+#define FAST_CACHE_HAS_CXX_CTOR       (1<<1)
+#if FAST_CACHE_HAS_CXX_CTOR
+    bool hasCxxCtor() {
+        ASSERT(isRealized());
+        return cache.getBit(FAST_CACHE_HAS_CXX_CTOR);
+    }
+    void setHasCxxCtor() {
+        cache.setBit(FAST_CACHE_HAS_CXX_CTOR);
+    }
+#else
+    bool hasCxxCtor() {
+        ASSERT(isRealized());
+        return bits.data()->flags & RW_HAS_CXX_CTOR;
+    }
+    void setHasCxxCtor() {
+        bits.data()->setFlags(RW_HAS_CXX_CTOR);
+    }
+#endif
+// ...
+#define FAST_CACHE_HAS_CXX_DTOR       (1<<0)
+#if FAST_CACHE_HAS_CXX_DTOR
+    bool hasCxxDtor() {
+        ASSERT(isRealized());
+        return cache.getBit(FAST_CACHE_HAS_CXX_DTOR);
+    }
+    void setHasCxxDtor() {
+        cache.setBit(FAST_CACHE_HAS_CXX_DTOR);
+    }
+#else
+    bool hasCxxDtor() {
+        ASSERT(isRealized());
+        return bits.data()->flags & RW_HAS_CXX_DTOR;
+    }
+    void setHasCxxDtor() {
+        bits.data()->setFlags(RW_HAS_CXX_DTOR);
+    }
+#endif
 ```
+* hasCxxCtor()判断Person类内部是否有C++的构造函数
+* hasCxxDtor()判断Person类内部是否有C++的析构函数
+* canAllocNonpointer()判断 ???
 * 函数`instanceSize(extraBytes)` 是计算内存对齐的
-* 创建对象失败会调用 函数`_objc_callBadAllocHandler` 
+* 创建对象失败会调用 函数`_objc_callBadAllocHandler`
+* 如果Person类内部是有C++构造函数，会接着调用 `object_cxxConstructFromClass`
+* 如果没有就直接 `return obj;`
 
-### object_cxxConstructFromClass
-```c++
-// objc-class.mm
-id 
-object_cxxConstructFromClass(id obj, Class cls, int flags)
-{
-    ASSERT(cls->hasCxxCtor());  // required for performance, not correctness
-
-    id (*ctor)(id);
-    Class supercls;
-
-    supercls = cls->superclass;
-
-    // Call superclasses' ctors first, if any.
-    if (supercls  &&  supercls->hasCxxCtor()) {
-        bool ok = object_cxxConstructFromClass(obj, supercls, flags);
-        if (slowpath(!ok)) return nil;  // some superclass's ctor failed - give up
-    }
-
-    // Find this class's ctor, if any.
-    ctor = (id(*)(id))lookupMethodInClassAndLoadCache(cls, SEL_cxx_construct);
-    if (ctor == (id(*)(id))_objc_msgForward_impcache) return obj;  // no ctor - ok
-    
-    // Call this class's ctor.
-    if (PrintCxxCtors) {
-        _objc_inform("CXX: calling C++ constructors for class %s", 
-                     cls->nameForLogging());
-    }
-    if (fastpath((*ctor)(obj))) return obj;  // ctor called and succeeded - ok
-
-    supercls = cls->superclass; // this reload avoids a spill on the stack
-
-    // This class's ctor was called and failed.
-    // Call superclasses's dtors to clean up.
-    if (supercls) object_cxxDestructFromClass(obj, supercls);
-    if (flags & OBJECT_CONSTRUCT_FREE_ONFAILURE) free(obj);
-    if (flags & OBJECT_CONSTRUCT_CALL_BADALLOC) {
-        return _objc_callBadAllocHandler(cls);
-    }
-    return nil;
-}
-```
-
-### lookupMethodInClassAndLoadCache
-
-```c++
-// objc-runtime-new.mm
-/***********************************************************************
-* lookupMethodInClassAndLoadCache.
-* Like lookUpImpOrForward, but does not search superclasses.
-* Caches and returns objc_msgForward if the method is not found in the class.
-**********************************************************************/
-IMP lookupMethodInClassAndLoadCache(Class cls, SEL sel)
-{
-    Method meth;
-    IMP imp;
-
-    // fixme this is incomplete - no resolver, +initialize - 
-    // but it's only used for .cxx_construct/destruct so we don't care
-    ASSERT(sel == SEL_cxx_construct  ||  sel == SEL_cxx_destruct);
-
-    // Search cache first.
-    imp = cache_getImp(cls, sel);
-    if (imp) return imp;
-
-    // Cache miss. Search method list.
-
-    mutex_locker_t lock(runtimeLock);
-
-    meth = getMethodNoSuper_nolock(cls, sel);
-
-    if (meth) {
-        // Hit in method list. Cache it.
-        cache_fill(cls, sel, meth->imp, nil);
-        return meth->imp;
-    } else {
-        // Miss in method list. Cache objc_msgForward.
-        cache_fill(cls, sel, _objc_msgForward_impcache, nil);
-        return _objc_msgForward_impcache;
-    }
-}
-```
+我们自定义的Person类中没有 C++的构造函数，如果不用继续关系`object_cxxConstructFromClass`了。
 
 通过上述流程，一个对象就已经申请内存，并创建了isa指针指向该类。下面就该看看init和new方法是干了什么？？
