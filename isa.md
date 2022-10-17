@@ -167,12 +167,7 @@ objc_object::initIsa(Class cls, bool nonpointer, bool hasCxxDtor)
         isa_t newisa(0);
 
 #if SUPPORT_INDEXED_ISA
-        ASSERT(cls->classArrayIndex() > 0);
-        newisa.bits = ISA_INDEX_MAGIC_VALUE;
-        // isa.magic is part of ISA_MAGIC_VALUE
-        // isa.nonpointer is part of ISA_MAGIC_VALUE
-        newisa.has_cxx_dtor = hasCxxDtor;
-        newisa.indexcls = (uintptr_t)cls->classArrayIndex();
+       // ... 省略不用关心
 #else
         newisa.bits = ISA_MAGIC_VALUE;
         // isa.magic is part of ISA_MAGIC_VALUE
@@ -196,17 +191,19 @@ objc_object::initIsa(Class cls, bool nonpointer, bool hasCxxDtor)
 
 这个 `ARM_ARCH_7K` 应该是对watchOS的一种处理，感兴趣朋友可以搜一下。我们直接看  `SUPPORT_INDEXED_ISA ` 为 0的情况，即：
 ```c++
-//  isa_t的共用体中成员bits 赋值为 ISA_MAGIC_VALUE
-newisa.bits = ISA_MAGIC_VALUE;
-newisa.has_cxx_dtor = hasCxxDtor;
-newisa.shiftcls = (uintptr_t)cls >> 3;
-
 // ISA_MAGIC_VALUE 的值
 #define ISA_MAGIC_VALUE 0x001d800000000001ULL
 // 0x 表示十六进制前缀
 // ULL后缀表示 unsigned long long
-// 默认情况下，C语言中的整型变量都是有符号的，也就是说最左位保留为符号位。
-// 若要告诉编译器变量没有符号位，需要把它声明成unsigned类型。
+// 默认情况下，C语言中的整型变量都是有符号的，也就是说最左位保留为符号位
+// 若要告诉编译器变量没有符号位，需要把它声明成unsigned类型
+// 可以把它转换成二进制的数据，然后看一下哪些属性对应的位被这行代码初始化了（标记为红色）
+
+// isa_t的共用体中成员bits 赋值为 ISA_MAGIC_VALUE
+// 其中 ISA_MAGIC_VALUE 实际上配置了结构体中成员 nonpointer 和 magic 的值
+newisa.bits = ISA_MAGIC_VALUE;
+newisa.has_cxx_dtor = hasCxxDtor;
+newisa.shiftcls = (uintptr_t)cls >> 3;
 ```
 
 无符号整数主要用于系统编程和底层与机器相关的应用。 [更多内容可以看文章-十六进制数后跟L/U/UL解析]([https://blog.csdn.net/slj_win/article/details/53422465](https://blog.csdn.net/slj_win/article/details/53422465)
@@ -216,7 +213,7 @@ newisa.shiftcls = (uintptr_t)cls >> 3;
 ```
 0b 0000 0000 0001  1101 1000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001
 ```
-`ISA_MAGIC_VALUE` 赋值完之后，布局图如下，看一下哪些属性对应的位被这行代码初始化了（标记为红色）：
+然后看一下`ISA_MAGIC_VALUE` 赋值完之后哪些属性对应的位被这行代码初始化了（标记为红色），布局图如下：
 ![image](https://user-images.githubusercontent.com/9129983/196078336-f6f58b55-18e0-4530-9350-0d6357876fb2.png)
 
 在使用 `ISA_MAGIC_VALUE` 设置 `struct { ... }`结构体之后，实际上只是设置了 `nonpointer` 和 `magic` 这两部分的值。
@@ -270,8 +267,8 @@ union isa_t {
 
     Class cls;
     uintptr_t bits;
-    // 这个结构体和位域的目的是为了增加代码可读性，并没有实际的代码赋值、运算操作
-    // 真正参与赋值、运算操作的都是uintptr_t bits;
+    // 这个结构体和位域了增加代码可读性
+    // 这个结构体和uintptr_t bits; 一起存储isa的数据
     // 通过位域可知占了64位，即8个字节
     struct {
        uintptr_t nonpointer        : 1;
