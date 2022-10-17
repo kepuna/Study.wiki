@@ -13,8 +13,8 @@ public:
 } 
 ```
 
-* 其实，在ARM64架构之前`isa`就是一个普通的指针，存储着Class、Meta-Class对象的内存地址
-* 从ARM64架构开始才对`isa进行了优化`，变成了现在的共用体（`union`）结构，并**使用`位域来存储`更多的信息， 使用`位运算来获取`信息**。
+* 其实，在ARM64架构之前`isa`就是一个普通的指针，存储着Class、Meta-Class对象的内存地址。
+* 从ARM64架构开始才对`isa进行了优化`，变成了现在的共用体（`union`）结构，并**使用`位域来存储`更多的信息， 使用`位运算来获取`信息**，占用8个字节的内存。
 
 ## 苹果为什么要优化isa ?
 
@@ -243,8 +243,58 @@ LLDB输出信息如下：
 
 可以看到，给shiftcls赋值完的 bits 中3到46位正好是之前 **cls 指针右移三位的内容**，转换过程如下图：
 ![image](https://user-images.githubusercontent.com/9129983/196139201-fbb82a9a-7721-4b1b-9300-664a451cf915.png)
-至此，`cls`指针地址已经存至 `isa_t` 的`shiftcls`中。`shiftcls` 赋值完之后，布局图如下：
-![image](https://user-images.githubusercontent.com/9129983/196139618-d7fc82d5-0f75-4cdc-82eb-3f94a05a29dc.png)
+至此，`cls`指针地址已经存至 `isa_t` 的`shiftcls`中。
 
+## ISA() 方法
+```
+union isa_t {
+    isa_t() { }
+    isa_t(uintptr_t value) : bits(value) { }
+
+    Class cls;
+    uintptr_t bits;
+    // 这个结构体和位域的目的是为了增加代码可读性，并没有实际的代码赋值、运算操作
+    // 真正参与赋值、运算操作的都是uintptr_t bits;
+    // 通过位域可知占了64位，即8个字节
+    struct {
+       uintptr_t nonpointer        : 1;
+       uintptr_t has_assoc         : 1;
+       uintptr_t has_cxx_dtor      : 1;
+       uintptr_t shiftcls          : 44;
+       uintptr_t magic             : 6;
+       uintptr_t weakly_referenced : 1;
+       uintptr_t deallocating      : 1;
+       uintptr_t has_sidetable_rc  : 1;
+       uintptr_t extra_rc          : 8;
+    };
+};
+```
+
+因为**优化后的isa是一个isa_t共用体，cls类的指针地址**按照位域**保存到了isa_t共用体下bits的3-46位，所以需要提供一个方法来获取cls类的指针地址，这个方法就是ISA()
+
+```c++
+#define ISA_MASK 0x00007ffffffffff8ULL
+#if SUPPORT_NONPOINTER_ISA  // 必须是优化后的isa
+
+inline Class 
+objc_object::ISA() 
+{
+#if SUPPORT_INDEXED_ISA
+    // ... 省略不用关心
+#else
+    // 这里的isa就是objc_object结构体下的成员变量 isa_t isa;
+    // bits就是isa_t共用体下的成员变量 uintptr_t bits;
+    // 和ISA_MASK进行位运算（与运算）之后就拿到cls类的指针地址
+    return (Class)(isa.bits & ISA_MASK);
+#endif
+}
+// ...省略部分代码
+// SUPPORT_NONPOINTER_ISA
+#else
+// not SUPPORT_NONPOINTER_ISA
+// ...省略部分代码
+// not SUPPORT_NONPOINTER_ISA
+#endif
+```
 
 
