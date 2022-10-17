@@ -296,5 +296,6 @@ objc_object::ISA()
 // not SUPPORT_NONPOINTER_ISA
 #endif
 ```
+关于[位运算的知识](https://github.com/kepuna/Study/wiki/%E4%BD%8D%E8%BF%90%E7%AE%97)可以看这里。
 
 
