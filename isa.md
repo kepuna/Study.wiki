@@ -135,6 +135,23 @@ Runtime会对isa的 64 位的 bits 进行如下配置：
 ```c++
 // objc-object.h
 inline void 
+objc_object::initClassIsa(Class cls)
+{
+    if (DisableNonpointerIsa  ||  cls->instancesRequireRawIsa()) {
+        initIsa(cls, false/*not nonpointer*/, false);
+    } else {
+        initIsa(cls, true/*nonpointer*/, false);
+    }
+}
+
+inline void 
+objc_object::initInstanceIsa(Class cls, bool hasCxxDtor)
+{
+    // 省略ASSERT
+    initIsa(cls, true, hasCxxDtor);
+}
+
+inline void 
 objc_object::initIsa(Class cls)
 {
     initIsa(cls, false, false);
