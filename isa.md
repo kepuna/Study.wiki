@@ -202,8 +202,49 @@ newisa.shiftcls = (uintptr_t)cls >> 3;
 `ISA_MAGIC_VALUE` 赋值完之后，布局图如下，看一下哪些属性对应的位被这行代码初始化了（标记为红色）：
 ![image](https://user-images.githubusercontent.com/9129983/196078336-f6f58b55-18e0-4530-9350-0d6357876fb2.png)
 
-在使用 `ISA_MAGIC_VALUE` 设置 isa_t 结构体之后，实际上只是设置了 `nonpointer` 和 `magic` 这两部分的值。
+在使用 `ISA_MAGIC_VALUE` 设置 `struct { ... }`结构体之后，实际上只是设置了 `nonpointer` 和 `magic` 这两部分的值。
 
 接着 `newisa.has_cxx_dtor = hasCxxDtor;` 赋值完之后，布局如下：
 ![image](https://user-images.githubusercontent.com/9129983/196078498-3771ad50-e012-49ff-bff9-0c7bea626664.png)
+
+最后 `newisa.shiftcls = (uintptr_t)cls >> 3; `  将当前对象对应的类指针cls 存入 `shiftcls`中
+
+### cls是怎么存储到 shiftcls中的 ？
+
+打个断点：
+![image](https://user-images.githubusercontent.com/9129983/196134884-b593ec55-afce-4b73-9847-7bace4123bf2.png)
+LLDB输出信息如下：
+
+```c
+(lldb) p/t 8303511812964353 // 输出 bits 二进制
+(long) $4 = 0b0000000000011101100000000000000000000000000000000000000000000001
+(lldb) p/t (uintptr_t)cls   // 输出 cls 指针二进制
+(uintptr_t) $5 = 0b0000000000000000000000000000000100000000010001110100000000111000
+(lldb) p/t (uintptr_t)cls >> 3  // 右移三位
+(uintptr_t) $6 = 0b0000000000000000000000000000000000100000000010001110100000000111
+```
+可以看到未给`shiftcls` 赋值前，二进制的`bits`中从右往左数 3到46位都是0
+![image](https://user-images.githubusercontent.com/9129983/196136380-2a9f49e1-4be7-47d1-94d4-4f4e952b392a.png)
+
+**为什么要将 cls 的地址右移三位再存入 shiftcls ？？**
+
+右移三位的主要原因是:
+
+在 OC 中，类的指针是按照**字节(8 bytes)**对齐的，也就是说类的指针cls的地址转化成十进制后必须是8的倍数；
+类的指针cls的地址转化成二进制后，最后三位都是0（其指针后三位都是没有意义的 0），所以可以右移三位来节省位的使用，用节省下来的空间存储一些其他信息。
+
+让断点往下走一步，给shiftcls赋值完后如下图：
+![image](https://user-images.githubusercontent.com/9129983/196138554-e21c03da-0c46-47f0-8cf7-69b6b9de6790.png)
+LLDB输出信息如下：
+```c
+(lldb) p/t 8303516112601145 // 将 bits 转为二进制
+(long) $8 = 0b0000000000011101100000000000000100000000010001110100000000111001
+```
+
+可以看到，给shiftcls赋值完的 bits 中3到46位正好是之前 **cls 指针右移三位的内容**，转换过程如下图：
+![image](https://user-images.githubusercontent.com/9129983/196139201-fbb82a9a-7721-4b1b-9300-664a451cf915.png)
+至此，`cls`指针地址已经存至 `isa_t` 的`shiftcls`中。`shiftcls` 赋值完之后，布局图如下：
+![image](https://user-images.githubusercontent.com/9129983/196139618-d7fc82d5-0f75-4cdc-82eb-3f94a05a29dc.png)
+
+
 
