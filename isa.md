@@ -40,6 +40,11 @@ union isa_t {
 #endif
 };
 ```
+这个 union 占用64位（即8个字节的）内存。
+`isa_t `中定义了三个语义相关的成员 `bits`、`cls` 和 `struct { ISA_BITFIELD }`，同一时刻只有一个成员能使用这8个字节的内存。
+* **bits字段** 是一个 8 字节简单无符号长整形，主要用于引用计数位域的初始化和算术运算、魔术值初始化等
+* **cls字段** 由位域 `shiftcls : 44` 表示
+* **struct { ISA_BITFIELD }** 这个成员在 64位的空间中定义了多个位域，充分利用了这8个字节
 
 ## 宏定义 `ISA_BITFIELD `
 
@@ -87,5 +92,118 @@ union isa_t {
 ```
 根据上面的判断可知 在 `X86_64 `架构 和 `ARM64` 架构下内存布局有所不同， 但是每个成员和其代表的含义都是相同。
 
-因为 ObjC 的 runtime 只能在 Mac OS 下才能编译，所以文章中的代码都是在 Mac OS，也就是 x86_64 架构下运行的，我们就以 `__x86_64__` 为例进行分析。
+因为 ObjC 的 runtime 只能在 Mac OS 下才能编译，所以文章中的代码都是在 Mac OS，也就是 x86_64 架构下运行的，我们就以 `__x86_64__` 为例进行分析。为了方便理解，我们直接把`struct { ISA_BITFIELD }` 写成如下：
+
+```c++
+struct {
+    uintptr_t nonpointer        : 1;
+    uintptr_t has_assoc         : 1;
+    uintptr_t has_cxx_dtor      : 1;
+    uintptr_t shiftcls          : 44;
+    uintptr_t magic             : 6;
+    uintptr_t weakly_referenced : 1;
+    uintptr_t deallocating      : 1;
+    uintptr_t has_sidetable_rc  : 1;
+    uintptr_t extra_rc          : 8;
+};
+// 成员后面的数字1，44，6... 表示的就是位域
+// 其实就是占的位数，总数加起来是64位（即8个字节）
+```
+
+* 成员 `nonpointer`：用于区分是否是优化后的isa
+    * 如果nonpointer为0表示未优化（isa 中仅保存Class 类型的指针）
+    * 如果为1表示已优化，使用位域来存储更多的信息 （isa 中保存的是 uintptr_t bits，Runtime会对这 64位的 bits进行配置）
+
+* 成员  `has_assoc `：用于表示是否设置过关联对象，如果没有关联对象，会更快地释放内存。（0表示没有，1表示有）
+* 成员 `has_cxx_dtor`：用于表示是否有C++的析构函数（.cxx_destruct），如果有析构函数则需要执行析构逻辑，如果没有,会更快地释放内存
+* 成员 `shiftcls` ：用于存储Class、Meta-Class对象的内存地址信息（原来老版本中未优化的isa 做的事情）
+* 成员`magic`： 用于在调试时区分对象是否**未完成**初始化
+* 成员`weakly_referenced`： 用于表示是否被弱引用指向过，如果没有，会更快地释放内存
+* 成员`deallocating`：  用于表示对象是否正在释放
+* 成员`has_sidetable_rc`：  用于表示是否要将对象的引用计数存储在 SideTable  散列表中，如果has_sidetable_rc为1，说明对象的引用计数过大，无法存储在isa中了，此时引用计数就会存储在一个 SideTable  散列表中
+* 成员`extra_rc`： 用于存储对象的引用计数（存储的值是引用计数器-1，如果引用计数器为 10，该值就为 9），我们可以看到extra_rc的位域是8， 表示如果引用数器的值能够用 8个二进制位存储是，会直接存储在 extra_rc 里，如果超过了8个二进制位，就会存储在SideTable 中 
+ 
+疑问？？？？（如果对象的引用计数为10，那么 extra_rc 为 9。如果引用计数大于 10 则需要使用 has_sidetable_rc）
+
+关于SideTable散列表 ？？？？
+
+Runtime会对isa的 64 位的 bits 进行如下配置：
+![image](https://user-images.githubusercontent.com/9129983/196076744-32888f14-5b2f-41ad-b514-e303697b699f.png)
+
+## isa 的初始化
+我们可以通过 isa 初始化的方法 ` initIsa(...) ` 来初步了解这 64 位的 bits 的作用：
+```c++
+// objc-object.h
+inline void 
+objc_object::initIsa(Class cls)
+{
+    initIsa(cls, false, false);
+}
+
+// 对方法内 assert断言代码做了删减
+inline void 
+objc_object::initIsa(Class cls, bool nonpointer, bool hasCxxDtor) 
+{ 
+    if (!nonpointer) {
+        isa = isa_t((uintptr_t)cls);
+    } else {
+        isa_t newisa(0);
+
+#if SUPPORT_INDEXED_ISA
+        ASSERT(cls->classArrayIndex() > 0);
+        newisa.bits = ISA_INDEX_MAGIC_VALUE;
+        // isa.magic is part of ISA_MAGIC_VALUE
+        // isa.nonpointer is part of ISA_MAGIC_VALUE
+        newisa.has_cxx_dtor = hasCxxDtor;
+        newisa.indexcls = (uintptr_t)cls->classArrayIndex();
+#else
+        newisa.bits = ISA_MAGIC_VALUE;
+        // isa.magic is part of ISA_MAGIC_VALUE
+        // isa.nonpointer is part of ISA_MAGIC_VALUE
+        newisa.has_cxx_dtor = hasCxxDtor;
+        newisa.shiftcls = (uintptr_t)cls >> 3;
+#endif
+        isa = newisa;
+    }
+}
+```
+
+看下关于 `SUPPORT_INDEXED_ISA` 这个宏的定义：
+```
+#if __ARM_ARCH_7K__ >= 2  ||  (__arm64__ && !__LP64__)
+#   define SUPPORT_INDEXED_ISA 1
+#else
+#   define SUPPORT_INDEXED_ISA 0
+#endif
+```
+
+这个 `ARM_ARCH_7K` 应该是对watchOS的一种处理，感兴趣朋友可以搜一下。我们直接看  `SUPPORT_INDEXED_ISA ` 为 0的情况，即：
+```c++
+//  isa_t的共用体中成员bits 赋值为 ISA_MAGIC_VALUE
+newisa.bits = ISA_MAGIC_VALUE;
+newisa.has_cxx_dtor = hasCxxDtor;
+newisa.shiftcls = (uintptr_t)cls >> 3;
+
+// ISA_MAGIC_VALUE 的值
+#define ISA_MAGIC_VALUE 0x001d800000000001ULL
+// 0x 表示十六进制前缀
+// ULL后缀表示 unsigned long long
+// 默认情况下，C语言中的整型变量都是有符号的，也就是说最左位保留为符号位。
+// 若要告诉编译器变量没有符号位，需要把它声明成unsigned类型。
+```
+
+无符号整数主要用于系统编程和底层与机器相关的应用。 [更多内容可以看文章-十六进制数后跟L/U/UL解析]([https://blog.csdn.net/slj_win/article/details/53422465](https://blog.csdn.net/slj_win/article/details/53422465)
+)
+
+将 `0x001d800000000001ULL` 转换成二进制如下：
+```
+0b 0000 0000 0001  1101 1000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001
+```
+`ISA_MAGIC_VALUE` 赋值完之后，布局图如下，看一下哪些属性对应的位被这行代码初始化了（标记为红色）：
+![image](https://user-images.githubusercontent.com/9129983/196078336-f6f58b55-18e0-4530-9350-0d6357876fb2.png)
+
+在使用 `ISA_MAGIC_VALUE` 设置 isa_t 结构体之后，实际上只是设置了 `nonpointer` 和 `magic` 这两部分的值。
+
+接着 `newisa.has_cxx_dtor = hasCxxDtor;` 赋值完之后，布局如下：
+![image](https://user-images.githubusercontent.com/9129983/196078498-3771ad50-e012-49ff-bff9-0c7bea626664.png)
 
