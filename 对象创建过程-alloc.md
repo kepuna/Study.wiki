@@ -243,4 +243,4 @@ _class_createInstanceFromZone(Class cls, size_t extraBytes, void *zone,
 
 我们自定义的Person类中没有 C++的构造函数，如果不用继续关系`object_cxxConstructFromClass`了。
 
-通过上述流程，一个对象就已经申请内存，并创建了isa。下面就该看看init和new方法是干了什么？？
+通过上述流程，一个对象就已经申请内存，并创建好了isa。下面就该看看init和new方法是干了什么？？
