@@ -127,6 +127,19 @@ struct objc_class : objc_object {
     }
 #endif
 ```
+#### slowpath & fastpath两个宏
+```c
+// objc-os.h
+#define fastpath(x) (__builtin_expect(bool(x), 1))
+#define slowpath(x) (__builtin_expect(bool(x), 0))
+```
+其中的`__builtin_expect`指令是由gcc引入的，目的是告诉编译器可以对代码进行优化，以减少指令跳转带来的性能下降。
+* 指令的写法为：`__builtin_expect(EXP, N)` 表示 EXP==N的概率很大。
+    * fastpath定义中__builtin_expect((x),1)表示 x 的值为1的可能性更大
+    * slowpath定义中的__builtin_expect((x),0)表示 x 的值为0的可能性更大
+    * 它和if一起使用，`if (fastpath(x))`表示执行if语句的可能性大；小
+    * `if (slowpath(x))`表示执行if语句的可能性
+* 在日常的开发中，也可以通过Xcode设置来优化编译器，达到性能优化的目的，设置的路径为：`Build Setting` --> `Optimization Level` --> `Debug` --> 将`None` 改为 `fastest` 或者 `smallest`
 
 ### _objc_rootAllocWithZone(...)
 
@@ -272,17 +285,3 @@ _objc_rootInit(id obj)
 ```
 
 可见，`init`和`new` 方法只是**返回了`alloc`之后就返回的对象本身**，未做其他操作，是方便开发者重写自己的逻辑的一种**工厂模式**。
-
-## ✅ slowpath & fastpath两个宏
-```c
-// objc-os.h
-#define fastpath(x) (__builtin_expect(bool(x), 1))
-#define slowpath(x) (__builtin_expect(bool(x), 0))
-```
-其中的`__builtin_expect`指令是由gcc引入的，目的是告诉编译器可以对代码进行优化，以减少指令跳转带来的性能下降。
-* 指令的写法为：`__builtin_expect(EXP, N)` 表示 EXP==N的概率很大。
-    * fastpath定义中__builtin_expect((x),1)表示 x 的值为1的可能性更大
-    * slowpath定义中的__builtin_expect((x),0)表示 x 的值为0的可能性更大
-    * 它和if一起使用，`if (fastpath(x))`表示执行if语句的可能性大；小
-    * `if (slowpath(x))`表示执行if语句的可能性
-* 在日常的开发中，也可以通过Xcode设置来优化编译器，达到性能优化的目的，设置的路径为：`Build Setting` --> `Optimization Level` --> `Debug` --> 将`None` 改为 `fastest` 或者 `smallest`
