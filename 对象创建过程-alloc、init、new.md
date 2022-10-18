@@ -258,6 +258,40 @@ _class_createInstanceFromZone(Class cls, size_t extraBytes, void *zone,
 
 通过上述流程，一个对象就已经申请内存，并创建好了isa。下面就该看看init和new方法是干了什么？
 
+#### 1、`instanceSize(extraBytes)` 源码分析
+
+```c++
+size_t instanceSize(size_t extraBytes) const {
+     // ... 省略部分代码
+     size_t size = alignedInstanceSize() + extraBytes;
+     // CF requires all objects be at least 16 bytes.
+     // 对象是以16字节对齐的，要求所有的对象至少占16个字节内存
+     if (size < 16) size = 16;
+     return size;
+}
+
+// Class's ivar size rounded up to a pointer-size boundary.
+uint32_t alignedInstanceSize() const {
+    return word_align(unalignedInstanceSize());
+}
+
+// word_align函数是一个进行对齐的算法
+#define WORD_MASK 7UL
+static inline uint32_t word_align(uint32_t x) {
+    return (x + WORD_MASK) & ~WORD_MASK;
+}
+// 其中WORD_MASK为7，通过二进制的& ~ 运算，即代表该算法为8字节对齐
+// 即所计算出的内存为8的倍数,代表对象实际根据属性数来申请内存的话
+// 其实是以8的倍数来进行申请的
+```
+**总结：oc中的对象在申请内存时都是以16字节对齐的（即对象申请的内存时16的倍数）**
+
+#### 2、n字节对齐方式算法(x为初始值)
+```c
+1.（x + (2^n - 1)）& ~(2^n - 1)
+2.（x + (2^n - 1) 位运算：>>n <<n
+```
+
 ## ✅ init和new干了什么？
 
 ```c++
