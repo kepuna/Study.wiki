@@ -7,7 +7,7 @@ Person *person = [[Person alloc] init];
 
 ![image](https://user-images.githubusercontent.com/9129983/195548371-691b6f60-58be-4781-bf95-1a2498af200e.png)
 
-## alloc里面都做了什么？
+## ✅ alloc里面都做了什么？
 ```objc
 // NSObject.mm
 + (id)alloc {
@@ -243,4 +243,32 @@ _class_createInstanceFromZone(Class cls, size_t extraBytes, void *zone,
 
 我们自定义的Person类中没有 C++的构造函数，如果不用继续关系`object_cxxConstructFromClass`了。
 
-通过上述流程，一个对象就已经申请内存，并创建好了isa。下面就该看看init和new方法是干了什么？？
+通过上述流程，一个对象就已经申请内存，并创建好了isa。下面就该看看init和new方法是干了什么？
+
+## ✅ init和new干了什么？
+
+```c++
+// NSObjec.mm
+- (id)init {
+    return _objc_rootInit(self);
+}
+
+// 通过_objc_rootInit可看出init方法直接返回了self，并未做其他任何操作
+id
+_objc_rootInit(id obj)
+{
+    // In practice, it will be hard to rely on this function.
+    // Many classes do not properly chain -init calls.
+    // 在实践中，很难依赖这个功能。
+    // 许多类没有正确地调用 chain-init.
+    return obj;
+}
+
+// new方法只是通过callAlloc后，调用了init方法
+// [xxx new] = [[xxx alloc] init]
++ (id)new {
+    return [callAlloc(self, false/*checkNil*/) init];
+}
+```
+
+可见，`init`和`new` 方法只是**返回了`alloc`之后就返回的对象本身**，未做其他操作，是方便开发者重写自己的逻辑的一种**工厂模式**。
