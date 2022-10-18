@@ -61,11 +61,7 @@ objc_object::ISA()
 {
     ASSERT(!isTaggedPointer()); 
 #if SUPPORT_INDEXED_ISA
-    if (isa.nonpointer) {
-        uintptr_t slot = isa.indexcls;
-        return classForIndex((unsigned)slot);
-    }
-    return (Class)isa.bits;
+    // 省略代码不用关心...
 #else
     return (Class)(isa.bits & ISA_MASK);
 #endif
@@ -239,7 +235,7 @@ _class_createInstanceFromZone(Class cls, size_t extraBytes, void *zone,
 ```
 * hasCxxCtor()判断Person类内部是否有C++的构造函数
 * hasCxxDtor()判断Person类内部是否有C++的析构函数
-* canAllocNonpointer()判断 ???
+* canAllocNonpointer()判断是否为优化的isa
 * 函数`instanceSize(extraBytes)` 是计算内存对齐的
 * 创建对象失败会调用 函数`_objc_callBadAllocHandler`
 * 如果Person类内部是有C++构造函数，会接着调用 `object_cxxConstructFromClass`
@@ -247,4 +243,4 @@ _class_createInstanceFromZone(Class cls, size_t extraBytes, void *zone,
 
 我们自定义的Person类中没有 C++的构造函数，如果不用继续关系`object_cxxConstructFromClass`了。
 
-通过上述流程，一个对象就已经申请内存，并创建了isa指针指向该类。下面就该看看init和new方法是干了什么？？
+通过上述流程，一个对象就已经申请内存，并创建了isa。下面就该看看init和new方法是干了什么？？
