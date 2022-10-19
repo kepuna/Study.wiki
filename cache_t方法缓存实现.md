@@ -1,4 +1,4 @@
-通过[Runtime常见数据结构篇](https://github.com/kepuna/Study/wiki/objc%E6%BA%90%E7%A0%81-Runtime%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84)知道了 `objc_class` 下的成员变量`cache_t cache`，它的主要作用是将我们调用过得方法缓存到当前的类对象的 `cache_t` 结构体中，提高方法查找速度，不用每次从 `class_data_bits_t bits;` 中进行遍历查找, `cache`帮我们更快的找到**方法地址**进行方法调用。
+通过[Runtime常见数据结构篇](https://github.com/kepuna/Study/wiki/objc%E6%BA%90%E7%A0%81-Runtime%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84)知道了 `objc_class` 下的成员变量`cache_t cache`，它的主要作用是将我们调用过得方法缓存到当前的类对象的 `cache_t` 结构体中，提高方法查找速度，不用每次都从 `class_data_bits_t bits;` 中进行遍历查找, `cache`帮我们更快的找到**方法地址**进行方法调用。`cache_t`只是用来缓存调用过的方法，其它没有用到的还是存在`class_data_bits_t bits;`中。
 
 [基于objc4-750源码](https://opensource.apple.com/source/objc4/objc4-750/)
 
@@ -46,7 +46,7 @@ public:
 };
 ```
 
-结构体中包含了3个成员变量，共占用16个字节，不足以缓存类中所有的的**属性和方法**， 所以，属性、方法等数据主要还是存储在`class_data_bits_t`中。
+结构体中包含了3个成员变量
 
 * 第一个成员 `*_buckets` 可**看成是一个哈希表** （`cache_key_t` 为key，`bucket_t` 为value的一个哈希表）用哈希表存储提高查找速度，是典型的空间换时间
 * 第二个成员 `_mask`值（一个32位的int值），该值主要是用来**在哈希函数中计算索引值用的**，该值 = 哈希表容量 - 1 （即：总共可用来缓存的数量）
