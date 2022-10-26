@@ -38,6 +38,7 @@
 
 * objc4-750源代码结构 https://github.com/kepuna/Study/wiki/objc4-750%E6%BA%90%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84
 * objc4-750源码NSObject的结构 https://github.com/kepuna/Study/wiki/objc4-750%E6%BA%90%E7%A0%81NSObject%E7%9A%84%E7%BB%93%E6%9E%84
+* 对象的本质 https://github.com/kepuna/Study/wiki/OC%E5%AF%B9%E8%B1%A1%E7%9A%84%E6%9C%AC%E8%B4%A8
 * 对象、类对象、元类对象间关系 https://github.com/kepuna/Study/wiki/%E5%AF%B9%E8%B1%A1%E3%80%81%E7%B1%BB%E5%AF%B9%E8%B1%A1%E3%80%81%E5%85%83%E7%B1%BB%E5%AF%B9%E8%B1%A1%E9%97%B4%E5%85%B3%E7%B3%BB
 * objc4-750源码-Runtime常见数据结构 https://github.com/kepuna/Study/wiki/objc%E6%BA%90%E7%A0%81-Runtime%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84
 * isa https://github.com/kepuna/Study/wiki/isa
@@ -52,7 +53,6 @@
 
 ### 内存管理
 
-* ARC、MRC
 * 引用计数机制
 * 弱引用表
 * AutoReleasePool 实现原理和机制
