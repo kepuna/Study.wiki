@@ -513,3 +513,65 @@ __weak NSObject *weakObj2 = obj; // haveOld=0 haveNew=1（haveNew=1 表示有新
 <img width="1226" alt="image" src="https://user-images.githubusercontent.com/9129983/198219478-288638bb-13aa-48a4-9344-f0a5c1b5b753.png">
 
 因为一个obj对应一个entry，这里`&weakObj` 和 `&weakObj2` 两个弱引用都指向同一个obj，所以这两个弱引用是存储在同一个entry里（详情来说是存储在entry的`referrers`哈希表中或`inline_referrers`数组中）。
+
+**一个对象dealloc释放时，指向该对象的弱引用是如何置为nil的 ?**
+
+通过 `void  weak_clear_no_lock(weak_table_t *weak_table, id referent_id);` 函数将所有指向该对象的弱引用置为nil。
+
+```c++
+/** 
+ * Called by dealloc; nils out all weak pointers that point to the 
+ * provided object so that they can no longer be used.
+ * 
+ * @param weak_table 
+ * @param referent The object being deallocated. 
+ */
+void 
+weak_clear_no_lock(weak_table_t *weak_table, id referent_id) 
+{
+    objc_object *referent = (objc_object *)referent_id;
+
+    // 拿到obj对象对应的entry
+    weak_entry_t *entry = weak_entry_for_referent(weak_table, referent);
+    if (entry == nil) {
+        /// XXX shouldn't happen, but does with mismatched CF/objc
+        //printf("XXX no entry for clear deallocating %p\n", referent);
+        return;
+    }
+
+    // zero out references
+    weak_referrer_t *referrers;
+    size_t count;
+    
+    if (entry->out_of_line()) {
+        referrers = entry->referrers;
+        count = TABLE_SIZE(entry);
+    } 
+    else {
+        referrers = entry->inline_referrers;
+        count = WEAK_INLINE_COUNT;
+    }
+    // 清除该entry下存储的所有弱引用
+    for (size_t i = 0; i < count; ++i) {
+        objc_object **referrer = referrers[i];
+        if (referrer) {
+            if (*referrer == referent) {
+                *referrer = nil;
+            }
+            else if (*referrer) {
+                _objc_inform("__weak variable at %p holds %p instead of %p. "
+                             "This is probably incorrect use of "
+                             "objc_storeWeak() and objc_loadWeak(). "
+                             "Break on objc_weak_error to debug.\n", 
+                             referrer, (void*)*referrer, (void*)referent);
+                objc_weak_error();
+            }
+        }
+    }
+    // 将该entry从哈希表中删除
+    weak_entry_remove(weak_table, entry);
+}
+```
+
+更多关于对象dealloc释放时都做了哪些事，[看这篇文章](https://github.com/kepuna/Study/wiki/%E4%B8%80%E4%B8%AA%E5%AF%B9%E8%B1%A1dealloc%E9%87%8A%E6%94%BE%E6%97%B6%E5%81%9A%E4%BA%86%E5%93%AA%E4%BA%9B%E4%BA%8B%E6%83%85%EF%BC%9F)。
+
