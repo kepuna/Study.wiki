@@ -356,6 +356,17 @@ static void append_referrer(weak_entry_t *entry, objc_object **new_referrer)
 }
 ```
 
+`weak_entry_t `有一个巧妙的设计，即如果一个对象对应的弱引用数目较少的话(<=`WEAK_INLINE_COUNT`，runtime底层这个值设置为4)，则其弱引用会被依次保存到一个`inline_referrers`数组里。这个`inline_referrers`数组的内存会在`weak_entry_t`初始化的时候一并分配好，而不是需要用到的时候再去申请新的内存空间，从而达到提到运行效率的目的。
+
+此外，union中的两个struct是共享同一块内存的，如果不使用`inline_referrers`数组，而直接使用`referrers`哈希表的方式来实现，那么`num_refs`，`mask`和`max_hash_displacement`这些变量都需要单独的存储空间，会使用更多的内存。综上，使用`inline_referrers`数组在节约一定内存空间的同时还相对提高了运行效率。
+
+`out_of_line_ness`占用的是`inline_referrers[1]`最低两位的空间，也是`weak_entry_t`当前使用inline数组还是outline数组(也就是`referrers`哈希表的实现)的标记位。由于`DisguisedPtr`的最低两个bit保证是00或者11(DisguisedPtr的实现此处不需要了解，不影响对于`weak_entry_t`的理解)，所以如果`out_of_line_ness`不是0的话，也就意味着`weak_entry_t`已经不再使用inline数组。这一点从`out_of_line()`函数的实现可以得到证实，需要判断`out_of_line_ness`的值等于`REFERRERS_OUT_OF_LINE`。`REFERRERS_OUT_OF_LINE`在runtime底层中被设置为2，可以被两个bit来存储表示。
+
+对`weak_entry_t`主要操作的函数是`grow_refs_and_insert(xxx)`和`append_referrer(xxx)`两个
+
+* `append_referrer`函数首先处理`weak_entry_t`还在使用inline数组的情况。首先尝试像inline数组中插入一个新的弱引用，如果inline数组已满，那就创建一个`WEAK_INLINE_COUNT`大小的新数组，改用outline的方式，将inline数组中的元素依次拷贝过来。
+* 函数的后半部分处理使用outline数组(也就是`referrers`哈希表)的情况，如果`referrers`哈希表的使用率在75%及以上时，就会调用`grow_refs_and_insert`函数对哈希表进行扩容，并且插入新的弱引用。否则就直接进行hash运算插入，过程和`weak_table_t`的插入过程基本相同。
+
 ## ✅ Case2
 ```objc
 // case2: 修改弱引用&weakObj的指向，指向另一个对象obj2
