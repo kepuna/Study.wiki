@@ -1,34 +1,49 @@
 在了解weak的原理之前，需要了解[指针和地址](https://github.com/kepuna/Study/wiki/%E6%B5%8B%E8%AF%95%E6%8C%87%E9%92%88%E5%92%8C%E5%9C%B0%E5%9D%80)
 
-
 ```objc
 int main(int argc, const char * argv[]) {
     @autoreleasepool {
-        NSObject *obj = [[NSObject alloc] init]; 
-        __weak NSObject *weakObj = obj;
+        // case1: 一个弱引用&weakObj指向一个对象obj
+        NSObject *obj = [[NSObject alloc] init];
+        __weak NSObject *weakObj = obj; // haveOld=0 haveNew=1
         
-        NSLog(@"obj的值=%@",obj); // obj的值=<NSObject: 0x1006f3770>
-        NSLog(@"weakObj的值=%@",weakObj); // weakObj的值<NSObject: 0x1006f3770>
-      
-        NSLog(@"obj的地址=%p",&obj);
-        NSLog(@"weakObj的地址=%p",&weakObj);
+        NSLog(@"obj的内容=%@",obj); // obj的内容=<NSObject: 0x100b5c2e0>
+        NSLog(@"obj的地址=%p",&obj); // obj的地址=0x7ff7bfeff350
+        NSLog(@"weakObj的内容=%@",weakObj); // weakObj的内容=<NSObject: 0x100b5c2e0>
+        NSLog(@"weakObj的地址=%p",&weakObj); // weakObj的地址=0x7ff7bfeff360
+        
+        // case2: 修改弱引用&weakObj的指向，指向另一个对象obj2
+        NSObject *obj2 = [[NSObject alloc] init];
+        weakObj = obj2; // haveOld=1 haveNew=1
+
+        NSLog(@"obj2的内容=%@",obj2); // obj2的内容=<NSObject: 0x100b5bba0>
+        NSLog(@"obj2的地址=%p",&obj2); // obj2的地址=0x7ff7bfeff348
+        NSLog(@"weakObj的内容=%@",weakObj); // weakObj的内容=<NSObject: 0x100b5bba0>
+        NSLog(@"weakObj的地址=%p",&weakObj); // weakObj的地址=0x7ff7bfeff360
+        
+        // case3: 两个弱引用&weakObj和&weakObj2 指向同一个对象obj
+        __weak NSObject *weakObj2 = obj; // haveOld=0 haveNew=1
+        
+        NSLog(@"weakObj2的内容=%@",weakObj2); // weakObj2的内容=<NSObject: 0x100b5c2e0>
+        NSLog(@"weakObj2的地址=%p",&weakObj2);// weakObj2的地址=0x7ff7bfeff340
     }
     return 0;
 }
-
-
-
-// obj地址=0x7ffeefbff5b0
-// weakObj地址=0x7ffeefbff5b8
-// 此时 haveOld是0， haveNew是1
 ```
-<img width="1959" alt="47D7F295-AE68-4EE2-BEDA-63422079F32E" src="https://user-images.githubusercontent.com/9129983/197506833-0ac17ba9-c8e7-4a93-8681-7d2b0c3ac398.png">
 
-这句 `__weak NSObject *weakObj = obj;` 在objc4底层大概是这样 `id objc_initWeak(&weakObj, obj)`，更直观的可以写成：`id objc_initWeak(0x7ffeefbff5b8, 0x1006f3770)`。后面的`storeWeak(id *location, objc_object *newObj)`函数也相当于是`storeWeak(0x7ffeefbff5b8, 0x1006f3770)`
+## ✅ Case1
+```objc
+// 一个弱引用&weakObj指向一个对象obj
+NSObject *obj = [[NSObject alloc] init];
+__weak NSObject *weakObj = obj; // haveOld=0 haveNew=1
+```
+<img width="1227" alt="image" src="https://user-images.githubusercontent.com/9129983/198188894-b69638e1-4e8a-4de2-8266-4eaf38606e36.png">
 
-<img width="1107" alt="image" src="https://user-images.githubusercontent.com/9129983/197783672-57a41f1e-d604-4465-90d6-8102a19be70e.png">
+这句 `__weak NSObject *weakObj = obj;` 在objc4底层大概是这样 `id objc_initWeak(&weakObj, obj)`
+* &weakObj理解成c++的引用
+* obj实例对象
 
-
+### 1、objc_initWeak(&weakObj, obj)
 ```c++
 /** 
  * Initialize a fresh weak pointer to some object location. 
@@ -46,19 +61,20 @@ int main(int argc, const char * argv[]) {
  * @param location Address of __weak ptr. 
  * @param newObj Object ptr. 
  */
-// 相当于objc_initWeak(0x7ffeefbff5b8, 0x1006f3770)
-id
-objc_initWeak(id *location, id newObj)
-{
-    if (!newObj) { // objc_initWeak(0x7ffeefbff5b8, nil)
-        *location = nil; // 将0x7ffeefbff5b8里的内容置为nil?
+// 相当于objc_initWeak(&weakObj, obj)
+id objc_initWeak(id *location, id newObj) {
+    if (!newObj) { // objc_initWeak(&weakObj, nil)
+        *location = nil; // 将弱引用所指向的堆空间内存置为nil
         return nil;
     }
     return storeWeak<DontHaveOld, DoHaveNew, DoCrashIfDeallocating>
         (location, (objc_object*)newObj);
 }
+```
+### 2、storeWeak(&weakObj, obj)
 
-// 相当于storeWeak(0x7ffeefbff5b8, 0x1006f3770)
+```c++
+// 相当于storeWeak(&weakObj, obj)
 template <HaveOld haveOld, HaveNew haveNew,
           CrashIfDeallocating crashIfDeallocating>
 static id 
@@ -106,12 +122,7 @@ storeWeak(id *location, objc_object *newObj)
         {
             SideTable::unlockTwo<haveOld, haveNew>(oldTable, newTable);
             _class_initialize(_class_getNonMetaClass(cls, (id)newObj));
-            // If this class is finished with +initialize then we're good.
-            // If this class is still running +initialize on this thread 
-            // (i.e. +initialize called storeWeak on an instance of itself)
-            // then we may proceed but it will appear initializing and 
-            // not yet initialized to the check above.
-            // Instead set previouslyInitializedClass to recognize it on retry.
+           
             previouslyInitializedClass = cls;
             goto retry;
         }
@@ -136,37 +147,245 @@ storeWeak(id *location, objc_object *newObj)
     else {
         // No new value. The storage is not changed.
     }
-    
     SideTable::unlockTwo<haveOld, haveNew>(oldTable, newTable);
     return (id)newObj;
 }
 ```
+* 如果`haveOld`为1，先调用`weak_unregister_no_lock`从`weak_table`中清除旧值
+* 如果`haveNew`为1，调用`weak_register_no_lock`设置新值
 
-## weak_register_no_lock
+### 3、weak_register_no_lock(weak_table,obj,&weakObj) 设置新值
 
-相当于 weak_register_no_lock(&newTable->weak_table,0x7ffeefbff5b8, 0x1006f3770,crashIfDeallocating)
+```c++
+/** 
+ * Registers a new (object, weak pointer) pair. Creates a new weak
+ * object entry if it does not exist.
+ * 
+ * @param weak_table The global weak table.
+ * @param referent The object pointed to by the weak reference.
+ * @param referrer The weak pointer address.
+ */
+id 
+weak_register_no_lock(weak_table_t *weak_table, id referent_id, 
+                      id *referrer_id, bool crashIfDeallocating)
+{
+    objc_object *referent = (objc_object *)referent_id; // referent_id = 实例id （obj对象）
+    objc_object **referrer = (objc_object **)referrer_id; // referrer_id = 引用id （&weakObj）
 
+    if (!referent  ||  referent->isTaggedPointer()) return referent_id;
+
+    // ensure that the referenced object is viable
+    bool deallocating;
+    if (!referent->ISA()->hasCustomRR()) {
+        deallocating = referent->rootIsDeallocating();
+    }
+    else {
+        BOOL (*allowsWeakReference)(objc_object *, SEL) = 
+            (BOOL(*)(objc_object *, SEL))
+            object_getMethodImplementation((id)referent, 
+                                           SEL_allowsWeakReference);
+        if ((IMP)allowsWeakReference == _objc_msgForward) {
+            return nil;
+        }
+        deallocating =
+            ! (*allowsWeakReference)(referent, SEL_allowsWeakReference);
+    }
+
+    if (deallocating) {
+        if (crashIfDeallocating) {
+            _objc_fatal("Cannot form weak reference to instance (%p) of "
+                        "class %s. It is possible that this object was "
+                        "over-released, or is in the process of deallocation.",
+                        (void*)referent, object_getClassName((id)referent));
+        } else {
+            return nil;
+        }
+    }
+
+    // now remember it and where it is being stored
+    weak_entry_t *entry;
+    if ((entry = weak_entry_for_referent(weak_table, referent))) { // 一个obj对应一个entry
+        append_referrer(entry, referrer);
+    } 
+    else { // 创建一个新的entry(obj,&weakObj)
+        weak_entry_t new_entry(referent, referrer);
+        weak_grow_maybe(weak_table);
+        weak_entry_insert(weak_table, &new_entry);
+    }
+
+    // Do not set *referrer. objc_storeWeak() requires that the 
+    // value not change.
+    return referent_id;
+}
 ```
 
+### 4、weak_entry_for_referent(weak_table, obj) 拿到entry
+
+```c++
+/** 
+ * Return the weak reference table entry for the given referent.  返回给定对象的弱引用表entry
+ * If there is no entry for referent, return NULL. 没找到entry返回NULL
+ * Performs a lookup.
+ *
+ * @param weak_table 
+ * @param referent The object. Must not be nil. 不能为空
+ * 
+ * @return The table of weak referrers to this object.
+ * 这个对象的弱引用表entry （比如返回obj对象对应的entry）
+ */
+static weak_entry_t *
+weak_entry_for_referent(weak_table_t *weak_table, objc_object *referent)
+{
+    assert(referent);
+    // 拿到weak_entries哈希表
+    weak_entry_t *weak_entries = weak_table->weak_entries;
+
+    if (!weak_entries) return nil;
+    // 计算出索引
+    size_t begin = hash_pointer(referent) & weak_table->mask;
+    size_t index = begin;
+    size_t hash_displacement = 0;
+    // 从哈希表取数据
+    while (weak_table->weak_entries[index].referent != referent) {
+        index = (index+1) & weak_table->mask;
+        if (index == begin) bad_weak_table(weak_table->weak_entries);
+        hash_displacement++;
+        // 当哈希冲突超过了 max_hash_displacement时，说明元素没有在哈希表中，返回nil
+        if (hash_displacement > weak_table->max_hash_displacement) {
+            return nil;
+        }
+    }
+    return &weak_table->weak_entries[index];
+}
 ```
 
+一个对象会对应一个entry，比如一个obj对象在底层就对应一个entry，所有指向obj的弱引用都保存在这个entry中。同理，obj2对象也对应有另外一个entry，所有指向obj2的弱引用都保存在这个entry中。 这些多个entry又是存储在一个全局的weak_table哈希表中。我们知道哈希表中根据f(key）哈希函数生成的哈希地址，然后和哈希表容量做位运算生存索引...
 
+* 哈希表中用到的key就是对象的地址（obj的地址，obj2的地址...）
+* 哈希表存的元素就是一个个的entry
 
-## weak_unregister_no_lock
+比如，哈希函数f(key)根据obj的地址计算出索引为3，然后就会将obj对应的entry存到哈希表索引为3的位置；哈希函数f(key)根据obj2的地址计算出索引为5，然后就会将obj2对应的entry存到哈希表索引为5的位置。
+
+```objc
+// 伪代码
+weak_table[3] = obj对应的entry
+weak_table[5] = obj2对应的entry
+```
+
+### 5、append_referrer(entry, &weakObj) 存到entry中
+
+将弱引用保存到某个`entry`（有两种情况，一种保存到`inline_referrers`数组，一种保存到`new_referrers`哈希表），所以 `weak_entry_t` 结构体里有一个`inline_referrers`的数组和一个`referrers`哈希表。
+
+```c++
+/**
+ * The internal structure stored in the weak references table. 
+ * It maintains and stores
+ * a hash set of weak references pointing to an object.
+ * 它维护并存储指向对象的弱引用散列集。
+ * If out_of_line_ness != REFERRERS_OUT_OF_LINE then the set
+ * is instead a small inline array.
+ * 如果 out_of_line_ness! = REFERRERS_OUT_OF_LINE，则该集合是一个小的内联数组
+ */
+#define WEAK_INLINE_COUNT 4
+
+// out_of_line_ness field overlaps with the low two bits of inline_referrers[1].
+// inline_referrers[1] is a DisguisedPtr of a pointer-aligned address.
+// The low two bits of a pointer-aligned DisguisedPtr will always be 0b00
+// (disguised nil or 0x80..00) or 0b11 (any other address).
+// Therefore out_of_line_ness == 0b10 is used to mark the out-of-line state.
+#define REFERRERS_OUT_OF_LINE 2
+
+#define TABLE_SIZE(entry) (entry->mask ? entry->mask + 1 : 0)
+static void append_referrer(weak_entry_t *entry, objc_object **new_referrer);
+
+/** 
+ * Add the given referrer to set of weak pointers in this entry.
+ * Does not perform duplicate checking (b/c weak pointers are never
+ * added to a set twice). 
+ *
+ * @param entry The entry holding the set of weak pointers. 
+ * @param new_referrer The new weak pointer to be added.
+ */
+// 将弱引用保存到某个entry（有两种情况，一种保存到inline_referrers数组，一种保存到new_referrers哈希表）
+// 所以 weak_entry_t 结构体里有一个inline_referrers的数组和一个referrers哈希表
+static void append_referrer(weak_entry_t *entry, objc_object **new_referrer)
+{
+    if (! entry->out_of_line()) {
+        // Try to insert inline.
+        for (size_t i = 0; i < WEAK_INLINE_COUNT; i++) {
+            if (entry->inline_referrers[i] == nil) {
+                entry->inline_referrers[i] = new_referrer;
+                return;
+            }
+        }
+
+        // Couldn't insert inline. Allocate out of line.
+        weak_referrer_t *new_referrers = (weak_referrer_t *)
+            calloc(WEAK_INLINE_COUNT, sizeof(weak_referrer_t)); // calloc申请内存空间
+        // This constructed table is invalid, but grow_refs_and_insert
+        // will fix it and rehash it.
+        for (size_t i = 0; i < WEAK_INLINE_COUNT; i++) {
+            new_referrers[i] = entry->inline_referrers[i];
+        }
+        entry->referrers = new_referrers;
+        entry->num_refs = WEAK_INLINE_COUNT;
+        entry->out_of_line_ness = REFERRERS_OUT_OF_LINE;
+        entry->mask = WEAK_INLINE_COUNT-1;
+        entry->max_hash_displacement = 0;
+    }
+
+    assert(entry->out_of_line());
+
+    if (entry->num_refs >= TABLE_SIZE(entry) * 3/4) { // 扩容
+        return grow_refs_and_insert(entry, new_referrer);
+    }
+    size_t begin = w_hash_pointer(new_referrer) & (entry->mask);
+    size_t index = begin;
+    size_t hash_displacement = 0;
+    while (entry->referrers[index] != nil) {
+        hash_displacement++;
+        index = (index+1) & entry->mask;
+        if (index == begin) bad_weak_table(entry);
+    }
+    if (hash_displacement > entry->max_hash_displacement) {
+        entry->max_hash_displacement = hash_displacement;
+    }
+    weak_referrer_t &ref = entry->referrers[index];
+    ref = new_referrer;
+    entry->num_refs++;
+}
+```
+
+## ✅ Case2
+```objc
+// case2: 修改弱引用&weakObj的指向，指向另一个对象obj2
+NSObject *obj2 = [[NSObject alloc] init];
+weakObj = obj2; // haveOld=1 haveNew=1
+// haveOld=1表示弱引用&weakObj在指向obj2之前，有旧的指向（即，之前&weakObj是指向obj）
+// haveNew=1 表示有新的弱引用&weakObj指向obj2 （&weakObj从指向obj，改成指向obj2，&weakObj第一次指向obj2，所以haveNew=1）
+```
+<img width="1212" alt="image" src="https://user-images.githubusercontent.com/9129983/198205341-c91069c2-b7a4-46e5-bc9b-be51b6741552.png">
+
+此时haveOld就为1了，就会调用 `weak_unregister_no_lock` 清理旧值
+
+### 1、weak_unregister_no_lock(weak_table,obj,&weakObj) 清除旧值
+
 ```c++
 void
 weak_unregister_no_lock(weak_table_t *weak_table, id referent_id, 
                         id *referrer_id)
 {
-    objc_object *referent = (objc_object *)referent_id;
-    objc_object **referrer = (objc_object **)referrer_id;
+    objc_object *referent = (objc_object *)referent_id; // referent_id = 实例 （obj对象）
+    objc_object **referrer = (objc_object **)referrer_id; // referrer_id = 引用 （&weakObj）
 
     weak_entry_t *entry;
 
     if (!referent) return;
 
     if ((entry = weak_entry_for_referent(weak_table, referent))) {
+        // 拿到obj对应的entry，将旧的弱引用，从entry中清除
         remove_referrer(entry, referrer);
+        // remove_referrer 之后判断是否还有弱引用指向obj，没有的话empty是true
         bool empty = true;
         if (entry->out_of_line()  &&  entry->num_refs != 0) {
             empty = false;
@@ -179,13 +398,107 @@ weak_unregister_no_lock(weak_table_t *weak_table, id referent_id,
                 }
             }
         }
-
+       // 比如，当没有弱引用指向obj之后，empty为true，就将obj对应的entry从weak_table哈希表中移除
         if (empty) {
             weak_entry_remove(weak_table, entry);
         }
     }
-
     // Do not set *referrer = nil. objc_storeWeak() requires that the 
     // value not change.
 }
 ```
+### 2、remove_referrer(entry, &weakObj)
+remove_referrer函数负责将弱引用从entry中删除。
+拿到`obj`对应的`entry`之后，将旧的弱引用&weakObj，从entry中清除。
+```c++
+/** 
+ * Remove old_referrer from set of referrers, if it's present.
+ * Does not remove duplicates, because duplicates should not exist. 
+ * 
+ * @todo this is slow if old_referrer is not present. Is this ever the case? 
+ *
+ * @param entry The entry holding the referrers.
+ * @param old_referrer The referrer to remove. 
+ */
+static void remove_referrer(weak_entry_t *entry, objc_object **old_referrer)
+{
+    if (! entry->out_of_line()) { // 情况1: 从inline_referrers数组中移除 旧的弱引用
+        for (size_t i = 0; i < WEAK_INLINE_COUNT; i++) {
+            if (entry->inline_referrers[i] == old_referrer) {
+                entry->inline_referrers[i] = nil;
+                return;
+            }
+        }
+        _objc_inform("Attempted to unregister unknown __weak variable "
+                     "at %p. This is probably incorrect use of "
+                     "objc_storeWeak() and objc_loadWeak(). "
+                     "Break on objc_weak_error to debug.\n", 
+                     old_referrer);
+        objc_weak_error();
+        return;
+    }
+
+    size_t begin = w_hash_pointer(old_referrer) & (entry->mask);
+    size_t index = begin;
+    size_t hash_displacement = 0;
+    while (entry->referrers[index] != old_referrer) {
+        index = (index+1) & entry->mask;
+        if (index == begin) bad_weak_table(entry);
+        hash_displacement++;
+        if (hash_displacement > entry->max_hash_displacement) {
+            _objc_inform("Attempted to unregister unknown __weak variable "
+                         "at %p. This is probably incorrect use of "
+                         "objc_storeWeak() and objc_loadWeak(). "
+                         "Break on objc_weak_error to debug.\n", 
+                         old_referrer);
+            objc_weak_error();
+            return;
+        }
+    }
+    // 情况2: 从referrers哈希表中移除 旧的弱引用
+    entry->referrers[index] = nil;
+    entry->num_refs--;
+}
+```
+### 3、weak_entry_remove(weak_table, entry)
+
+当没有弱引用指向obj时，从weak_table哈希表中移除obj对应的entry
+
+```
+/**
+ * Remove entry from the zone's table of weak references.
+ */
+static void weak_entry_remove(weak_table_t *weak_table, weak_entry_t *entry)
+{
+    // remove entry
+    if (entry->out_of_line()) free(entry->referrers);
+    bzero(entry, sizeof(*entry));
+
+    weak_table->num_entries--;
+
+    weak_compact_maybe(weak_table);
+}
+// Shrink the table if it is mostly empty.
+// Shrink vt. & vi. 收缩；退缩
+static void weak_compact_maybe(weak_table_t *weak_table)
+{
+    size_t old_size = TABLE_SIZE(weak_table);
+
+    // Shrink if larger than 1024 buckets and at most 1/16 full.
+    if (old_size >= 1024  && old_size / 16 >= weak_table->num_entries) {
+        weak_resize(weak_table, old_size / 8);
+        // leaves new table no more than 1/2 full
+    }
+}
+```
+
+## ✅ Case3
+```c++
+// case3: 两个弱引用&weakObj和&weakObj2 指向同一个对象obj
+NSObject *obj = [[NSObject alloc] init];
+__weak NSObject *weakObj = obj; // haveOld=0 haveNew=1 （haveNew=1 表示有新的弱引用&weakObj指向obj）
+__weak NSObject *weakObj2 = obj; // haveOld=0 haveNew=1（haveNew=1 表示有新的弱引用&weakObj2指向obj）
+```
+<img width="1226" alt="image" src="https://user-images.githubusercontent.com/9129983/198219478-288638bb-13aa-48a4-9344-f0a5c1b5b753.png">
+
+因为一个obj对应一个entry，这里`&weakObj` 和 `&weakObj2` 两个弱引用都指向同一个obj，所以这两个弱引用是存储在同一个entry里（详情来说是存储在entry的`referrers`哈希表中或`inline_referrers`数组中）。
