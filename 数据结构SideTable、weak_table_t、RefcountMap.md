@@ -1,9 +1,9 @@
 
-
-在了解weak的原理之前，需要先了解几个重要的数据结构
+内存管理中这几个重要数据结构SideTables、SideTable、weak_table_t、RefcountMap、weak_entry_t 需要了解。
 
 * SideTables
 * SideTable
+* RefcountMap
 * weak_table
 * weak_entry_t
 
@@ -141,4 +141,12 @@ struct weak_entry_t {
 * `append_referrer`函数首先处理`weak_entry_t`还在使用inline数组的情况。首先尝试像inline数组中插入一个新的弱引用，如果inline数组已满，那就创建一个`WEAK_INLINE_COUNT`大小的新数组，改用outline的方式，将inline数组中的元素依次拷贝过来。
 * 函数的后半部分处理使用outline数组(也就是`referrers`哈希表)的情况，如果`referrers`哈希表的使用率在75%及以上时，就会调用`grow_refs_and_insert`函数对哈希表进行扩容，并且插入新的弱引用。否则就直接进行hash运算插入，过程和`weak_table_t`的插入过程基本相同。
 
-referrers这个哈希表
+## ✅ 引用计数RefcountMap
+
+关于引用计数RefcountMap的详情，看[引用计数机制](https://github.com/kepuna/Study/wiki/%E5%BC%95%E7%94%A8%E8%AE%A1%E6%95%B0%E8%A1%A8%E6%9C%BA%E5%88%B6) 这篇文章。
+
+## ✅ 弱引用表weak_table
+
+关于弱引用表weak_table的详情，看[weak弱引用原理](https://github.com/kepuna/Study/wiki/weak%E5%8E%9F%E7%90%86) 这篇文章。
+
+ 
