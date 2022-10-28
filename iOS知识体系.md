@@ -22,6 +22,7 @@
 * 离屏渲染
 
 ### OC语言特性面试
+
 * objc4 750源代码结构 https://github.com/kepuna/Study/wiki/objc4-750%E6%BA%90%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84
 * objc源码 NSObject的结构 https://github.com/kepuna/Study/wiki/objc%E6%BA%90%E7%A0%81-NSObject%E7%9A%84%E7%BB%93%E6%9E%84
 * 分类的本质 https://github.com/kepuna/Study/wiki/category%E6%9C%AC%E8%B4%A8%E5%AD%A6%E4%B9%A0
@@ -34,6 +35,10 @@
 * 弱引用__unsafe_unretained https://github.com/kepuna/Study/wiki/%E5%BC%B1%E5%BC%95%E7%94%A8__unsafe_unretained
 * 基础集合类 https://objccn.io/issue-7-1/
 
+* 哈希表是什么 https://github.com/kepuna/Study/wiki/%E5%93%88%E5%B8%8C%E8%A1%A8%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F
+* 哈希表容量为什么必须是2的倍数？ https://github.com/kepuna/Study/wiki/%E5%93%88%E5%B8%8C%E8%A1%A8%E5%AE%B9%E9%87%8F%E5%BF%85%E9%A1%BB%E6%98%AF2%E7%9A%84%E5%80%8D%E6%95%B0%EF%BC%9F
+* 哈希冲突常见解决方法 https://github.com/kepuna/Study/wiki/%E5%93%88%E5%B8%8C%E5%86%B2%E7%AA%81%E5%B8%B8%E8%A7%81%E8%A7%A3%E5%86%B3%E6%96%B9%E6%B3%95
+
 ### Runtime相关
 
 * objc4-750源代码结构 https://github.com/kepuna/Study/wiki/objc4-750%E6%BA%90%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84
@@ -43,6 +48,7 @@
 * objc4-750源码-Runtime常见数据结构 https://github.com/kepuna/Study/wiki/objc%E6%BA%90%E7%A0%81-Runtime%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84
 * isa https://github.com/kepuna/Study/wiki/isa
 * 对象创建过程-alloc https://github.com/kepuna/Study/wiki/%E5%AF%B9%E8%B1%A1%E5%88%9B%E5%BB%BA%E8%BF%87%E7%A8%8B-alloc%E3%80%81init%E3%80%81new
+* 一个对象dealloc释放时做了哪些事情？https://github.com/kepuna/Study/wiki/%E4%B8%80%E4%B8%AA%E5%AF%B9%E8%B1%A1dealloc%E9%87%8A%E6%94%BE%E6%97%B6%E5%81%9A%E4%BA%86%E5%93%AA%E4%BA%9B%E4%BA%8B%E6%83%85%EF%BC%9F
 * objc4-750源码-cache_t方法缓存实现https://github.com/kepuna/Study/wiki/cache_t%E6%96%B9%E6%B3%95%E7%BC%93%E5%AD%98%E5%AE%9E%E7%8E%B0
 * 消息传递机制
 * 消息转发流程
@@ -55,6 +61,7 @@
 
 * 引用计数机制
 * 弱引用表
+* weak弱引用原理 https://github.com/kepuna/Study/wiki/weak%E5%8E%9F%E7%90%86
 * AutoReleasePool 实现原理和机制
 * 循环引用
 
