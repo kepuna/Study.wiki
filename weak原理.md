@@ -575,3 +575,67 @@ weak_clear_no_lock(weak_table_t *weak_table, id referent_id)
 
 更多关于对象dealloc释放时都做了哪些事，[看这篇文章](https://github.com/kepuna/Study/wiki/%E4%B8%80%E4%B8%AA%E5%AF%B9%E8%B1%A1dealloc%E9%87%8A%E6%94%BE%E6%97%B6%E5%81%9A%E4%BA%86%E5%93%AA%E4%BA%9B%E4%BA%8B%E6%83%85%EF%BC%9F)。
 
+## ✅ weak_table 哈希表扩容
+```c++
+// Grow the given zone's table of weak references if it is full.
+static void weak_grow_maybe(weak_table_t *weak_table)
+{
+    size_t old_size = TABLE_SIZE(weak_table);
+    // Grow if at least 3/4 full.
+    if (weak_table->num_entries >= old_size * 3 / 4) {
+        weak_resize(weak_table, old_size ? old_size*2 : 64);
+    }
+}
+```
+
+## ✅ weak_table 哈希表缩容
+```c++
+// Shrink the table if it is mostly empty.
+// Shrink vt. & vi. 收缩；退缩
+static void weak_compact_maybe(weak_table_t *weak_table)
+{
+    size_t old_size = TABLE_SIZE(weak_table);
+    // Shrink if larger than 1024 buckets and at most 1/16 full.
+    if (old_size >= 1024  && old_size / 16 >= weak_table->num_entries) {
+        weak_resize(weak_table, old_size / 8);
+        // leaves new table no more than 1/2 full
+    }
+}
+```
+## ✅ entry下referrers哈希表扩容
+
+```c++
+/** 
+ * Grow the entry's hash table of referrers. Rehashes each
+ * of the referrers.
+ * 
+ * @param entry Weak pointer hash set for a particular object.
+ */
+__attribute__((noinline, used))
+static void grow_refs_and_insert(weak_entry_t *entry, 
+                                 objc_object **new_referrer)
+{
+    assert(entry->out_of_line());
+    size_t old_size = TABLE_SIZE(entry);
+    size_t new_size = old_size ? old_size * 2 : 8;
+    size_t num_refs = entry->num_refs;
+    weak_referrer_t *old_refs = entry->referrers;
+    entry->mask = new_size - 1;
+    
+    entry->referrers = (weak_referrer_t *)
+        calloc(TABLE_SIZE(entry), sizeof(weak_referrer_t));
+    entry->num_refs = 0;
+    entry->max_hash_displacement = 0;
+    
+    for (size_t i = 0; i < old_size && num_refs > 0; i++) {
+        if (old_refs[i] != nil) {
+            append_referrer(entry, old_refs[i]);
+            num_refs--;
+        }
+    }
+    // Insert
+    append_referrer(entry, new_referrer);
+    if (old_refs) free(old_refs);
+}
+```
+
