@@ -1,16 +1,110 @@
 
-内存管理中这几个重要数据结构SideTables、SideTable、weak_table_t、RefcountMap、weak_entry_t 需要了解。
+内存管理中这几个重要数据结构 SideTable、weak_table_t、RefcountMap、weak_entry_t 需要了解。
 
-* SideTables
+* StripedMap
 * SideTable
+* StripedMap
 * RefcountMap
 * weak_table
 * weak_entry_t
 
-## ✅ StripedMap模板类
+## ✅ StripedMap的数据结构
+```c++
+// objc4-750/objc-private.h
+enum { CacheLineSize = 64 };
+// StripedMap<T> is a map of void* -> T, sized appropriately 
+// for cache-friendly lock striping. 
+// For example, this may be used as StripedMap<spinlock_t>
+// or as StripedMap<SomeStruct> where SomeStruct stores a spin lock.
 
-SideTabls 实质类型为模板类型StripedMap  来看StripedMap模板类的定义：
-<img width="974" alt="CC656163-0D24-4578-B4FE-37DD3ADE0C0F" src="https://user-images.githubusercontent.com/9129983/197709841-62621ef8-dd1c-4797-a629-866bd9942b2b.png">
+// StripedMap模板类
+template<typename T>
+class StripedMap {
+#if TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR // iPhone真机设备，非模拟器
+    enum { StripeCount = 8 };
+#else
+    enum { StripeCount = 64 };
+#endif
+    struct PaddedT {
+        T value alignas(CacheLineSize);
+    };
+    PaddedT array[StripeCount];
+    static unsigned int indexForPointer(const void *p) {
+        uintptr_t addr = reinterpret_cast<uintptr_t>(p);
+        return ((addr >> 4) ^ (addr >> 9)) % StripeCount;
+    }
+ public:
+    T& operator[] (const void *p) { 
+        return array[indexForPointer(p)].value; 
+    }
+    const T& operator[] (const void *p) const { 
+        return const_cast<StripedMap<T>>(this)[p]; 
+    }
+    // Shortcuts for StripedMaps of locks.
+    // …省略代码不用关心
+    
+#if DEBUG
+   // ...
+#else
+    constexpr StripedMap() {}
+#endif
+};
+```
+通过上面的数据结构可知 `StripedMap` 其实就是一个哈希表，之前说过哈希表本质可以理解成一个数组,  哈希表中存放的元素是泛型T，自然可以存放 `SideTable` 类型的数据.通过上面代码可知在iOS设备上`StripedMap`哈希表的容量是8.
+
+
+## ✅ SideTable结构体
+SideTable 主要存放了OC对象的引用计数和弱引用相关信息。
+
+```c++
+// objc4-750/NSObject.mm
+struct SideTable {
+    spinlock_t slock; // 自旋锁，防止多线程访问冲突
+    RefcountMap refcnts; // 引用计数哈希表
+    weak_table_t weak_table; // 一个全局的弱引用哈希表
+    SideTable() {
+        memset(&weak_table, 0, sizeof(weak_table));
+    }
+    ~SideTable() {
+        _objc_fatal("Do not delete SideTable.");
+    }
+    void lock() { slock.lock(); }
+    void unlock() { slock.unlock(); }
+    void forceReset() { slock.forceReset(); }
+    // Address-ordered lock discipline for a pair of side tables.
+    template<HaveOld, HaveNew>
+    static void lockTwo(SideTable *lock1, SideTable *lock2);
+    template<HaveOld, HaveNew>
+    static void unlockTwo(SideTable *lock1, SideTable *lock2);
+};
+
+// ... 省略部分代码
+
+// alignas 做内存对齐的
+// alignas(8) 按照8字节对齐
+// alignas(16) 按照16字节对齐
+// alignas(Person) 比如Person类型的对象占用10个字节，那就按照10字节对齐
+// alignas(StripedMap<SideTable>) 同理
+alignas(StripedMap<SideTable>) static uint8_t 
+    SideTableBuf[sizeof(StripedMap<SideTable>)];
+
+static void SideTableInit() {
+    new (SideTableBuf) StripedMap<SideTable>();
+}
+
+// 函数SideTables()
+static StripedMap<SideTable>& SideTables() {
+    return *reinterpret_cast<StripedMap<SideTable>*>(SideTableBuf);
+}
+```
+
+* 上面通过`SideTableInit()` 函数初始化了一个`StripedMap`哈希表，这是一个全局的哈希表，它里面存放的是一个个` SideTable`类型的元素.
+
+* 通过 `SideTables( )` 函数可以拿到这个全局的哈希表所占的那块内存区域
+    * reinterpret_cast<StripedMap<SideTable>*>(SideTableBuf) 拿到的是一个指针
+    * *reinterpret_cast<...>(XXX) 是拿到指针指向的那块内存空间，所以返回值类型要写成StripedMap<SideTable>&
+    * 这里StripedMap<SideTable>& 就相当于返回那块内存空间
+
 
 
 ## ✅ SideTables这个哈希表
