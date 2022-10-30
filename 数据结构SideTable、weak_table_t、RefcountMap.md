@@ -3,7 +3,6 @@
 
 * StripedMap
 * SideTable
-* StripedMap
 * RefcountMap
 * weak_table
 * weak_entry_t
@@ -52,7 +51,6 @@ class StripedMap {
 ```
 通过上面的数据结构可知 `StripedMap` 其实就是一个哈希表，之前说过哈希表本质可以理解成一个数组,  哈希表中存放的元素是泛型T，自然可以存放 `SideTable` 类型的数据.通过上面代码可知在iOS设备上`StripedMap`哈希表的容量是8.
 
-
 ## ✅ SideTable结构体
 SideTable 主要存放了OC对象的引用计数和弱引用相关信息。
 
@@ -86,7 +84,7 @@ struct SideTable {
 // alignas(Person) 比如Person类型的对象占用10个字节，那就按照10字节对齐
 // alignas(StripedMap<SideTable>) 同理
 alignas(StripedMap<SideTable>) static uint8_t 
-    SideTableBuf[sizeof(StripedMap<SideTable>)];
+    SideTableBuf[sizeof(StripedMap<SideTable>)]; // 等价于 static uint8_t SideTableBuf[4096] 
 
 static void SideTableInit() {
     new (SideTableBuf) StripedMap<SideTable>();
@@ -97,48 +95,19 @@ static StripedMap<SideTable>& SideTables() {
     return *reinterpret_cast<StripedMap<SideTable>*>(SideTableBuf);
 }
 ```
+* `SideTableBuf` 定义一个静态的全局数组 (一个外部不可见的静态内存区块),它是内存管理的基础.
+    * `sizeof(StripedMap<SideTable>)` = 4096字节
+    * `alignas (StripedMap<SideTable>)` 是字节对齐的意思，表示让数组中每一个元素的起始位置对齐到4096的倍数
+    * 上面通过`SideTableInit()` 函数初始化了一个`StripedMap`哈希表，这是一个全局的哈希表，它里面存放的是一个个` SideTable`类型的元素.
 
-* 上面通过`SideTableInit()` 函数初始化了一个`StripedMap`哈希表，这是一个全局的哈希表，它里面存放的是一个个` SideTable`类型的元素.
 
 * 通过 `SideTables( )` 函数可以拿到这个全局的哈希表所占的那块内存区域
     * reinterpret_cast<StripedMap<SideTable>*>(SideTableBuf) 拿到的是一个指针
     * *reinterpret_cast<...>(XXX) 是拿到指针指向的那块内存空间，所以返回值类型要写成StripedMap<SideTable>&
     * 这里StripedMap<SideTable>& 就相当于返回那块内存空间
 
+## ✅ SideTable 分析
 
-
-## ✅ SideTables这个哈希表
-<img width="812" alt="image" src="https://user-images.githubusercontent.com/9129983/197707131-82618a0d-a788-4ecf-afc1-a3d9dba7941d.png">
-```c++
-// NSObject.mm 
-static StripedMap<SideTable>& SideTables() {
-    return *reinterpret_cast<StripedMap<SideTable>*>(SideTableBuf);
-}
-```
-## ✅ SideTable结构体
-SideTable 主要存放了OC对象的引用计数和弱引用相关信息。
-
-```c++
-struct SideTable {
-    spinlock_t slock; // 自旋锁，防止多线程访问冲突
-    RefcountMap refcnts; // 引用计数哈希表
-    weak_table_t weak_table; // 一个全局的弱引用哈希表
-    SideTable() {
-        memset(&weak_table, 0, sizeof(weak_table));
-    }
-    ~SideTable() {
-        _objc_fatal("Do not delete SideTable.");
-    }
-    void lock() { slock.lock(); }
-    void unlock() { slock.unlock(); }
-    void forceReset() { slock.forceReset(); }
-    // Address-ordered lock discipline for a pair of side tables.
-    template<HaveOld, HaveNew>
-    static void lockTwo(SideTable *lock1, SideTable *lock2);
-    template<HaveOld, HaveNew>
-    static void unlockTwo(SideTable *lock1, SideTable *lock2);
-};
-```
 ### 1、spinlock_t slock
 
 `spinlock_t`是一个`uint32_t`类型的非公平的自旋锁。所谓非公平，就是说获得锁的顺序和申请锁的顺序无关。就是说，第一个申请锁的线程有可能最后一个获得到该锁，或刚获得锁的线程会再次立刻获得到该锁，造成饥饿等待。 同时，在OC中`_os_unfair_lock_opaque`也记录了获取它的线程信息，只有获得该锁的线程才能够解开这把锁。
@@ -166,32 +135,31 @@ typedef objc::DenseMap<DisguisedPtr<objc_object>,size_t,true> RefcountMap;
 ```c++
 /**
  * The global weak references table. Stores object ids as keys,
- * and weak_entry_t structs as their values. 全局弱引用表
+ * and weak_entry_t structs as their values. 全局弱引用表 (哈希表)
  */
 //objc-weak.h 
-// 明显的哈希表结构
 struct weak_table_t {
-    weak_entry_t *weak_entries; 
+    weak_entry_t *weak_entries; // 明显的哈希表结构
     size_t    num_entries;
     uintptr_t mask; 
     uintptr_t max_hash_displacement;
 };
 ```
-`weak_table_t`这个结构体中通过来`weak_entries`这个哈希表存储每个对象的弱引用信息。
+该结构体中通过来`weak_entries`这个哈希表存储每个对象的弱引用信息。
 
-* 哈希表的 key 是 对象的地址 
-* value 是一个个hash节点（即 weak_entry_t类型的结构体）
-* num_entries 表示weak_entries这个哈希表中当前元素的个数
-* mask 是用来进行哈希函数计算，得到索引用的， mask的值就是哈希表的容量减1
-* max_hash_displacement 表示可能发生的哈希冲突的最大次数，用于判断是否出现了逻辑错误（哈希表中的哈希冲突次数绝不会超过该值）
+* 哈希表的 `key` 是**对象的地址** 
+* `value` 是一个个hash节点（即 weak_entry_t类型的结构体）
+* `num_entries` 表示`weak_entries`这个哈希表中当前元素的个数
+* `mask` 是用来进行哈希函数计算，得到索引用的， mask的值 = 哈希表的容量减1
+* `max_hash_displacement` 表示可能发生的哈希冲突的最大次数，用于判断是否出现了逻辑错误（哈希表中的哈希冲突次数绝不会超过该值）
 
-**🤔️ 为什么不用SideTables直接包含自旋锁、引用计数表、弱引用表呢？**
+**🤔️ 为什么不用`SideTables`直接包含自旋锁、引用计数表、弱引用表呢？**
 
 这是因为在众多线程同时访问这个 `SideTable` 表的时候，为了保证数据安全，需要给其加上自旋锁。如果只有一张 `SideTable` 的表，那么所有数据访问都会出一个进一个，单线程进行，非常影响效率。虽然自旋锁已经是效率非常高的锁，这会带来非常不好的用户体验。针对这种情况，将一张 `SideTable` 分为多张表的 `SideTables`，再各自加锁保证数据的安全，这样就增加了并发量，提高了数据访问的效率。这就是为什么一个 `SideTables` 下涵盖众多 `SideTable` 表的原因。
 
 * 自旋锁适用于小型数据、耗时很少的操作，速度很快。
 
-## ✅ weak_entry_t结构体
+## ✅ weak_entry_t 结构体
 
 ```c++
 //objc-weak.h 
