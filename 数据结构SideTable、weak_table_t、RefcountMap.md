@@ -49,7 +49,7 @@ class StripedMap {
 #endif
 };
 ```
-通过上面的数据结构可知 `StripedMap` 其实就是一个哈希表，之前说过哈希表本质可以理解成一个数组,  哈希表中存放的元素是泛型T，自然可以存放 `SideTable` 类型的数据.通过上面代码可知在iOS设备上`StripedMap`哈希表的容量是8.
+通过上面的数据结构可知 `StripedMap` 其实就是一个哈希表，之前说过哈希表本质可以理解成一个数组,  哈希表中存放的元素是泛型T，自然可以存放 `SideTable` 类型的数据.通过上面代码可知在iOS设备上`StripedMap`哈希表的容量是8, Mac上哈希表容量是64.
 
 ## ✅ SideTable结构体
 SideTable 主要存放了OC对象的引用计数和弱引用相关信息。
@@ -100,11 +100,12 @@ static StripedMap<SideTable>& SideTables() {
     * `alignas (StripedMap<SideTable>)` 是字节对齐的意思，表示让数组中每一个元素的起始位置对齐到4096的倍数
     * 上面通过`SideTableInit()` 函数初始化了一个`StripedMap`哈希表，这是一个全局的哈希表，它里面存放的是一个个` SideTable`类型的元素.
 
-
-* 通过 `SideTables( )` 函数可以拿到这个全局的哈希表所占的那块内存区域
+* 通过 `SideTables()` 函数可以**拿到这个全局的哈希表**所占的那块内存区域
     * reinterpret_cast<StripedMap<SideTable>*>(SideTableBuf) 拿到的是一个指针
     * *reinterpret_cast<...>(XXX) 是拿到指针指向的那块内存空间，所以返回值类型要写成StripedMap<SideTable>&
-    * 这里StripedMap<SideTable>& 就相当于返回那块内存空间
+    * 这里StripedMap<SideTable>& 就相当于返回那块内存空间,也可以理解为拿到了哈希表(数组)的首地址
+    * 哈希表中用到的 key 是一个对象地址, 存储的value 是一个个 SideTable. 
+    * 因为iOS设备中`SideTable`的数量只有8个，所以会有很多对象共用同一个`SideTable`
 
 ## ✅ SideTable 分析
 
