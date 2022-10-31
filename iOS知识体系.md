@@ -64,8 +64,8 @@
 * 几个重要数据结构SideTables、SideTable、weak_table_t、RefcountMap https://github.com/kepuna/Study/wiki/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84SideTable%E3%80%81weak_table_t%E3%80%81RefcountMap
 * 引用计数机制 https://github.com/kepuna/Study/wiki/%E5%BC%95%E7%94%A8%E8%AE%A1%E6%95%B0%E8%A1%A8%E6%9C%BA%E5%88%B6
 * weak弱引用原理 https://github.com/kepuna/Study/wiki/weak%E5%8E%9F%E7%90%86
-* AutoReleasePool 实现原理和机制
-* 循环引用
+* AutoReleasePool 实现原理和机制 https://github.com/kepuna/Study/wiki/%E8%87%AA%E5%8A%A8%E9%87%8A%E6%94%BE%E6%B1%A0
+* 循环引用 https://github.com/kepuna/Study/wiki/%E5%BE%AA%E7%8E%AF%E5%BC%95%E7%94%A8
 
 ### Block 
 
