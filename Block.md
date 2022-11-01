@@ -81,6 +81,12 @@ block->FuncPtr(block);
 
 ## ✅  Block 变量捕获
 
+Block捕获变量类型 (基本数据类型、对象类型变量)
+* 对于`基本数据`类型的局部变量捕获其值
+* 对于`对象类型`的局部变量`连同所有权修饰符`一起捕获
+* 以指针形式捕获局部静态变量
+* 不捕获全局变量、静态全局变量
+
 为了保证Block内部正常访问外部变量，block有个变量捕获机制。Block内部**专门新增一个变量，来存储外部变量的值**，这个操作称为捕获。
 
 ![image](https://user-images.githubusercontent.com/9129983/198991595-4844b470-77a5-4cd4-ad9c-661d8005c860.png)
@@ -296,8 +302,11 @@ void test() {
 ### 1、`__block` 修饰符
 
 * `__block`可以用于解决block内部无法修改auto变量值的问题
-* `__block`不能修饰全局变量、静态变量
+* `__block`不能修饰全局变量、静态局部变量、静态全局变量
 * 编译器会将`__block`变量包装成一个` __Block_byref_age_0`对象
+
+<img width="921" alt="image" src="https://user-images.githubusercontent.com/9129983/199174771-afae0eb3-f139-4fdf-8902-10ea29a6256c.png">
+<img width="910" alt="image" src="https://user-images.githubusercontent.com/9129983/199174853-d1562c98-df8c-41b9-b7b0-d1fe7ccc22e3.png">
 
 
 ### 2、`__block` 修饰auto基础数据类型
@@ -427,6 +436,28 @@ person.block(); // 必须要调用
 ![image](https://user-images.githubusercontent.com/9129983/199173106-4a74e65a-452e-4870-95e0-c76b418007f5.png)
 缺点：必须要执行block, 不然环就断不掉。
 
+<img width="629" alt="C08951B4-49C2-4889-97EB-98F6A5DAC617" src="https://user-images.githubusercontent.com/9129983/199175577-14d4a1d4-da32-42c5-82ba-96bd90861089.png">
+
+比如:
+
+`_array` 和 `_strBlk`, 都是当前某对象的 两个成员变量,  在block中使用了当前对象的`_array`成员变量, 这里就产生了一个自循环的循环引用
+<img width="312" alt="F927422D-DEF7-4ACE-B9BD-5452E2DF39AB" src="https://user-images.githubusercontent.com/9129983/199175656-00f407cf-fab9-499b-ab49-4a06405893fa.png">
+
+由于当前对象, 是通过`copy`关键字来修饰的`strBlk`, 所以当前对象对Block有一个强引用, 而Block内部有使用到了当前对象的`array`成员变量, 在上面讲捕获 auto 对象类型变量时说过, 会连同其属性关键字共同捕获, 而`array`是通过`strong`关键字修饰的, 所以在Block内部就会对当前对象有一个强引用。怎么解决呢啊?
+
+<img width="649" alt="9FB69F49-10EB-4E68-87DB-9DD3EA0A3B35" src="https://user-images.githubusercontent.com/9129983/199175779-3a8067a1-b6c8-49cc-87d9-a3e2ee9859f7.png">
+如果我们 `block`外部用`__weak` 修饰, 那么在`block`内部捕获的对象也是`weak`类型的
+
+<img width="876" alt="image" src="https://user-images.githubusercontent.com/9129983/199175970-22e0c526-a94f-4ea1-8277-7dd08bd1bae7.png">
+
+* 在MRC下，不会产生循环引用
+* 在ARC下，会产生循环引用，引起内存泄漏
+* MRC下没有copy,  __block 不会使block内部对blockSelf 产生强引用
+<img width="533" alt="6F2BB188-1826-4E50-820A-710CBC96D0D5" src="https://user-images.githubusercontent.com/9129983/199176027-38969602-30e6-48fb-ae12-3b1e4f88c6c1.png">
+<img width="515" alt="A15FE099-109F-477E-99DC-C64339431DED" src="https://user-images.githubusercontent.com/9129983/199176044-5c3f8a15-fa58-4d19-a958-412ec311bbed.png">
+<img width="563" alt="32AD3908-7F56-4EC5-B3AF-037A069390E0" src="https://user-images.githubusercontent.com/9129983/199176077-38eb0e6f-8eae-492c-865a-9e904939d832.png">
+
+
 ## ✅ Block常见面试题
 
 ### Q： `__block` 和 `__weak`的区别
@@ -448,6 +479,8 @@ person.block(); // 必须要调用
 
 
 ### Q：为什么通过__block就可以修改auto变量的值？
+<img width="857" alt="F4D658DA-FBC3-4810-AB1C-1394991700D3" src="https://user-images.githubusercontent.com/9129983/199179574-23cfb292-8e13-4088-a787-c1030691172b.png">
+
 ### Q：__block的作用就是让变量的值在block中可以修改么？
 
 在MRC和ARC中都可以通过block用来让外部变量可以在block中进行修改，但是在非ARC模式下，block修饰符会避免循环引用
@@ -457,3 +490,66 @@ person.block(); // 必须要调用
 在MRC中使用__block修饰外部变量后，编译底层源码可发现不会对引用的外部对象进行retain操作，所以可以避免循环引用问题。
 在ARC中不管加不加block都会对引用的外部对象进行retain操作，所以无法通过block来避免循环引用，如果在ARC下要解决循环引用还是要通过 `__week` 或者 `__unsafe__unretained` ，但是 `__week` 更安全些。
 
+<img width="577" alt="030F755A-D5E0-482B-A66D-3134CB953B5B" src="https://user-images.githubusercontent.com/9129983/199176390-880bf0d2-73e5-46bd-836b-7af902409adb.png">
+
+当我们对 `int multiplier` 进行`__block`修饰之后, 它会发生一个奇妙的变化: 通过`__block` 修饰的` int multiplier`最终变成了一个结构体对象 (即: `__block` 修饰的整型变量最终变成了结构体对象), 如下:
+
+<img width="657" alt="C2C8585F-0991-438B-B626-7015BF2AB894" src="https://user-images.githubusercontent.com/9129983/199176749-f6728bf9-bbc9-4ae4-9c44-f790be94db12.png">
+
+可见,这个结构体对象里面有一个指向同数据类型的指针`__forwarding`, 还有一个`int`类型成员变量 `multiplier;`
+
+从这个角度来看,我们在上面函数中中 ,使用的 `int multiplier `实际上都变成了`_Block_byref_multipier` 这种对象.所以,在后面对 `multipier = 4` 进行赋值操作时, 实际此时multipier已经变成了对象, 就相当于 `multipier.__forwarding->multipier = 4;`  (通过multipier这个对象的`__forwarding`指针,找到对应的 `_Block_byref_multipier`类型的对象, 然后对其成员变量`multipier`进行赋值)
+
+<img width="801" alt="82CFFAA1-E087-4400-90B7-D08CC642D12B" src="https://user-images.githubusercontent.com/9129983/199176812-27271bd7-be9b-4bca-9a11-cdb5db537bcd.png">
+这里的`__forwarding` 指针指向的是它自己: 比如下面 `_Block_byref_age_0` 这个结构体里面 `&age` ,就是引用了它自己.
+
+<img width="348" alt="E0436CBE-E7DC-4ED8-91E2-52E8E66A7D99" src="https://user-images.githubusercontent.com/9129983/199179313-fc19c83d-a144-44db-81d4-e554d5313721.png">
+
+既然通过`__block` 修饰后,int类型的`multiplier`变成了对象类型, 而且我们block内部捕获了这个对象, 所以block内部也需要对这个对象进行内存管理 , 那block内部是怎么对象 `__block`修饰的变量进行内存管理的那 ?
+
+## ✅  Block的内存管理
+### Block的copy操作
+<img width="893" alt="3E515331-567E-447F-901C-BCD8C795D761" src="https://user-images.githubusercontent.com/9129983/199180636-b680015f-ff3f-46ee-8284-45d668290806.png">
+
+### 栈上Block的销毁
+<img width="888" alt="B9AA54DE-7B8E-47A4-8AF6-B3DA8DCE896D" src="https://user-images.githubusercontent.com/9129983/199180669-3d687a95-d42f-4d30-8b07-ee4cdc02705a.png">
+
+比如, 在栈上有一个 `__block`变量同时也有一个 Block, 当变量的作用域结束之后(或者说栈上的函数结束之后), 栈上的 `__block`变量和 Block也会随之而销毁, 由于`__block`修饰的变量最终会变成对象. 我们知道,**当我们对栈上的block进行copy操作后**, 会将其移至堆中, 同时`__block` 修饰的变量也会被移动到堆中 
+
+<img width="520" alt="5C4298C4-3CA3-4E56-A78A-C24C34FBEB99" src="https://user-images.githubusercontent.com/9129983/199180731-35e73baf-dfd3-462a-8211-8ceb1d36029a.png">
+
+当变量作用域结束后, 栈上的block和`__block` 变量就会销毁,  但是堆上的block和`__block` 变量仍然存在
+
+<img width="552" alt="DF5CA8D1-5FEC-441B-8D4D-0383D83AC882" src="https://user-images.githubusercontent.com/9129983/199180858-b4539461-fb22-4faa-8d44-066f5046bade.png">
+
+## ✅ `__forwarding`指针
+
+举例说明 : 为什么要有一个__forwarding 指针 ?
+<img width="259" alt="4207643B-2AE5-4B88-89D4-5C63D65C4D9A" src="https://user-images.githubusercontent.com/9129983/199180988-26a9f696-00c9-4c72-8544-33d4c2e99b7f.png">
+
+比如, 在栈上有一个block和`__block` 变量, `__block` 变量中有一个`__forwarding`指针,  在栈上的时候, 这个`__forwarding`指针是指向它自身栈上的`__block` 变量
+
+<img width="554" alt="398B246D-3E4F-410A-A23B-051F24F3E799" src="https://user-images.githubusercontent.com/9129983/199181040-68f9c3d0-d218-4ba0-9ad8-5e73ac660de2.png">
+
+当我们对栈上的block进行`copy`操作之后, 就会在堆上产生一个一摸一样的block, 此时栈上的`__forwarding`指针就不在指向栈上的`__block `变量,而是指向堆中的`__block` 变量了, 堆上的 `_forwarding`指针 指向的是其自身的`__block` 变量;  所以,我们通过`multiplier.__forwarding->multiplier`对其赋值时, 无论`__block` 变量是在栈上,还是堆上都是可以生效的。
+
+当 block 从栈被拷贝到堆时，`__forwarding` 指针变量也会指向堆区的结构体。但是为什么要这么做呢?
+
+如果,我们对栈上的 `__block` 变量值进行修改时, 如果栈上的block发生过copy操作, 那么此时修改的不是栈上`__block` 变量值,而是栈上`__forwarding`指针,找到堆上的 __block 变量, 然后对堆上的 __block 变量进行修改。
+
+总结:
+
+如果block进行了copy操作, 无论我们是对栈上的`__block` 变量 进行修改, 还是堆上的`__block` 变量进行修改, 最终反应的都是对堆上的`__block `变量进行修改。
+
+如果没有对block进行copy, 那么就是对栈上的`__block` 变量进行修改。
+
+<img width="664" alt="FC56465D-7F9B-456C-BFE0-B7198A58D6E8" src="https://user-images.githubusercontent.com/9129983/199181501-fb0de4fd-40a9-41c6-b2fd-f24d92e6b7d5.png">
+
+当`__block` 修饰后, `multiplier`就变成了一个对象, 所以下面 `multiplier = 6` , 并不是对变量进行赋值,而是通过`multiplier`对象的`__forwarding`指针, 对其对象中的multiplier成员变量进行赋值;
+
+_blk 是某个对象的成员变量, 当我们对_blk进行赋值时,它就会被拷贝到堆上去生成一个副本,  所以  `multiplier = 6;` 最终相当于是`multiplier. __forwarding->multiplier = 6`,  所以最终修改的是`__forwarding`指向的堆上副本的 `__block` 变量的修改, 最终结果是24
+
+
+## ✅ __forwarding 存在的意义
+
+* 不论在任何内存位置，都可以顺利的访问同一个__block 变量。
