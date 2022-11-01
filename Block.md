@@ -268,3 +268,192 @@ void test() {
 
 无强引用 访问auto变量
 ![image](https://user-images.githubusercontent.com/9129983/199157641-30bc1dda-f403-4af2-9a63-5dcd4a4f8e92.png)
+
+## ✅ 对象类型的auto变量
+![image](https://user-images.githubusercontent.com/9129983/199170312-ac97a501-dbba-4ffe-a664-bcf4c0828e84.png)
+* 底层转换成c++代码会捕获 `Person *p`;
+
+![image](https://user-images.githubusercontent.com/9129983/199170391-ccf8977e-a769-4114-b388-fc5058b613d3.png)
+
+*  在ARC环境下block又强引用指针，会自动进行copy操作
+*  在MRC环境下没有强引用这么一说，而block访问了auto变量，所以是StackBlock类型，需要手动进行copy操作才能保住person的命
+
+**当block内部访问了对象的auto变量时：**
+
+* 如果block是在栈空间，将不会对auto变量产生强引用，不论Person变量是弱引用、还是强引用修饰，block内部都不会对person进行强引用
+* 如果block被拷贝到堆上
+    * 当block进行copy操作时，底层回自动调用 `__main_block_copy_0`函数，内部会调用 `_Block_object_assign` 函数
+    * `_Block_object_assign` 函数会根据auto变量的修饰符(`__strong\__weak\__unsafe_unretained`) 做出相应的操作，类似于retain（形成强引用、弱引用）
+
+![image](https://user-images.githubusercontent.com/9129983/199171100-351197f8-563a-40c6-ab6b-19c8624ba595.png)
+
+* 如果block从堆上移除
+    * 会调用block内部的`__main_block_dispose_0`函数
+    * 函数内部会调用_Block_object_dispose函数，自动释放引用的auto变量，类似于release
+![image](https://user-images.githubusercontent.com/9129983/199171228-c75263b1-cc82-40be-8add-753d464c9770.png)
+
+## ✅ Block修改变量
+### 1、`__block` 修饰符
+
+* `__block`可以用于解决block内部无法修改auto变量值的问题
+* `__block`不能修饰全局变量、静态变量
+* 编译器会将`__block`变量包装成一个` __Block_byref_age_0`对象
+
+
+### 2、`__block` 修饰auto基础数据类型
+
+```objc
+ __block int age = 10;
+   Myblock block = ^(){
+     age = 20;
+     NSLog(@"----%d",age);
+   };
+block();
+```
+编译后底层
+![image](https://user-images.githubusercontent.com/9129983/199171417-55cacbaa-ccc6-44aa-b513-6c13487ca33e.png)
+![image](https://user-images.githubusercontent.com/9129983/199171456-fea646c2-6870-440b-bef0-bf45ece14ba1.png)
+
+`__Block_byref_age_0 *age` 中age指针 指向结构体` struct __Block_byref_age_0`
+
+### 3、`__block` 修饰auto对象类型
+
+```objc
+__block NSObject *obj = [[NSObject alloc] init];
+Myblock block = ^(){
+   obj = nil;
+};
+block();
+```
+编译后底层
+![image](https://user-images.githubusercontent.com/9129983/199171738-edd96a7a-bd34-44d8-8984-1277d926d53c.png)
+
+它会相比基础数据类型多两个函数 `copy`和`dispose`
+```objc
+__block Person *person = [[Person alloc] init];
+Myblock block = ^(){
+    NSLog(@"--- %@",person);
+};
+block();
+```
+![image](https://user-images.githubusercontent.com/9129983/199172091-d4d323fd-8fc8-4284-bda7-afa87cb443b1.png)
+
+![image](https://user-images.githubusercontent.com/9129983/199172131-84e570af-93f3-4f34-be19-a2c27506bd88.png)
+
+### 4、`__weak` 修饰符
+
+```objc
+ Person *person = [[Person alloc] init];
+__block __weak Person *weakPerson = person;
+Myblock block = ^(){
+    NSLog(@"--- %@",weakPerson);
+};
+block();
+```
+![image](https://user-images.githubusercontent.com/9129983/199172237-da668313-4058-4658-a792-50a74768eb07.png)
+![image](https://user-images.githubusercontent.com/9129983/199172476-26c394a2-196f-4268-a45c-c688b9a31a36.png)
+
+
+### 5、NSMutableArray的情况
+
+```objc
+NSMutableArray *array = [NSMutableArray array];
+Myblock block = ^(){
+     [array addObject:@"1"];
+     [array addObject:@"2"];
+};
+block();
+```
+
+这里block内仅仅是使用array，不是修改外部变量，所以不用加__block也不会报错
+
+### 6、被__block修饰的对象类型
+![image](https://user-images.githubusercontent.com/9129983/199172602-0e7c5978-3e4c-499c-9ce2-1db09d440cc7.png)
+
+## ✅ __block的内存管理
+![image](https://user-images.githubusercontent.com/9129983/199172665-3be54456-60ad-4519-b02a-c341e31d1c7e.png)
+![image](https://user-images.githubusercontent.com/9129983/199172711-5b75d73e-7771-44ea-a177-82f4690bed46.png)
+
+## ✅ Block循环引用
+
+```objc
+@property (nonatomic, copy) NSString *name;
+@property (nonatomic, copy) Myblock block;
+
+int main(int argc, const char * argv[]) {
+    @autoreleasepool {
+        Person *person = [[Person alloc] init];
+        person.name = @"JiaJung";
+        person.block = ^{
+             NSLog(@"--- %@",person.name);
+        };
+        NSLog(@"++++++++++");
+    }
+    return 0;
+}
+```
+![image](https://user-images.githubusercontent.com/9129983/199172827-8362b5af-2104-457f-9667-fa83c18ff1fa.png)
+## ✅ 解决循环引用
+
+### 1、` __weak 和 __unsafe_unretained`
+
+* MRC环境不支持 ` __weak`，通过` __unsafe_unretained` 和 `__block ` 解决循环引用
+* MRC下 `__block ` 不会使block内部对person产生强引用
+
+```objc
+Person *person = [[Person alloc] init];
+person.name = @"JiaJung";
+// __weak : 不会产生强引用，指向的对象销毁时，会自动让指针指为nil
+// __unsafe_unretained : 不会产生强引用 不安全 指向的对象销毁时，指针存储的地址值不变
+__unsafe_unretained typeof (person) weakPerson = person;
+person.block = ^{
+    NSLog(@"--- %@",weakPerson.name);
+};
+NSLog(@"++++++++++");
+```
+![image](https://user-images.githubusercontent.com/9129983/199173007-5bf5f37a-f18c-4a77-8507-88341d193d38.png)
+
+### 2、`__block 解决循环引用`
+
+```objc
+__block Person *person = [[Person alloc] init];
+person.name = @"JiaJung";
+person.block = ^{
+   NSLog(@"--- %@",person.name);
+   person = nil; // 必须要设置为nil
+};
+person.block(); // 必须要调用      
+```
+![image](https://user-images.githubusercontent.com/9129983/199173106-4a74e65a-452e-4870-95e0-c76b418007f5.png)
+缺点：必须要执行block, 不然环就断不掉。
+
+## ✅ Block常见面试题
+
+### Q： `__block` 和 `__weak`的区别
+
+**因此，__block和__weak修饰符的区别：**
+
+* 1.__block不管是ARC还是MRC模式下都可以使用，可以修饰对象，还可以修饰基本数据类型。 
+* 2.__weak只能在ARC模式下使用，也只能修饰对象（NSString），不能修饰基本数据类型（int）。 
+* 3.__block对象可以在block中被重新赋值，__weak不可以。 
+* 4.__block对象在ARC下可能会导致循环引用，非ARC下会避免循环引用，__weak只在ARC下使用，可以避免循环引用。
+
+更详细说明参看[__weak与__block修饰符到底有什么区别](https://blog.csdn.net/abc649395594/article/details/45476925)
+
+### Q：为什么block中不能修改普通变量的值？
+
+答：由于main函数里的age和block内部捕获的age不是同一个age，修改也相当于只能修改内部捕获的age的值，没办法跨函数修改外部age的值
+
+无法直接获得原外部变量，技术上无法实现修改，所以编译器直接禁止了。
+
+
+### Q：为什么通过__block就可以修改auto变量的值？
+### Q：__block的作用就是让变量的值在block中可以修改么？
+
+在MRC和ARC中都可以通过block用来让外部变量可以在block中进行修改，但是在非ARC模式下，block修饰符会避免循环引用
+
+### Q：加__block能解决循环引用吗？
+
+在MRC中使用__block修饰外部变量后，编译底层源码可发现不会对引用的外部对象进行retain操作，所以可以避免循环引用问题。
+在ARC中不管加不加block都会对引用的外部对象进行retain操作，所以无法通过block来避免循环引用，如果在ARC下要解决循环引用还是要通过 `__week` 或者 `__unsafe__unretained` ，但是 `__week` 更安全些。
+
