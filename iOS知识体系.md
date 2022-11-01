@@ -3,7 +3,7 @@
 * OC语言特性
 * Runtime
 * 内存管理
-* Block
+* Block https://github.com/kepuna/Study/wiki/Block
 * 多线程&锁 https://github.com/kepuna/Study/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B
 * Runloop
 * 网络
@@ -69,11 +69,8 @@
 
 ### Block 
 
-* Block的本质
-* Block 截获变量特性
-* __block 修饰符的本质
-* Block的内存管理
-* 循环引用
+* Block的本质、Block 截获变量特性、__block 修饰符的本质、Block的内存管理、Block循环引用 https://github.com/kepuna/Study/wiki/Block
+
 
 ### 多线程 
 
@@ -91,6 +88,7 @@
 * Runloop域NSTimer
 * Runloop于线程之间的关系
 * 常驻线程
+* YYKit作者深入理解Runloop https://blog.ibireme.com/2015/05/18/runloop/
 
 ### 网络
 
