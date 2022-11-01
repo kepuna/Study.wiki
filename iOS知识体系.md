@@ -58,6 +58,7 @@
 * Method-Swizzling
 * 动态添加方法
 * Hook原理
+* 用NSInvocation 向对象发送消息 https://github.com/kepuna/Study/wiki/%E7%94%A8NSInvocation-%E5%90%91%E5%AF%B9%E8%B1%A1%E5%8F%91%E9%80%81%E6%B6%88%E6%81%AF
 
 ### 内存管理
 
