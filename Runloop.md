@@ -1,3 +1,28 @@
+Runloop常见问题
+
+* 什么是runloop?
+* runloop的数据结构?
+* runloop的内部实现 (runloop事件循环机制的实现 ?) runloop是怎么响应用户操作的, 具体流程是怎么样的 ?
+* runloop和线程的关系 ?
+* runloop和`NSTimer`的关系 ?
+* 程序中添加没3秒响应一次的`NSTimer`, 当拖动`tableView`时timer可能无法响应怎么解决?
+* 说说runloop的几种状态
+* runloop的`mode`的作用是什么?
+
+## ✅ Runloop的基本作用
+* 保持程序的持续运行
+* 处理App的各种事件(比如触摸事件、定时器事件等)
+* 节省CPU资源、提高程序性能: 该做事时做事,该休息时休息
+* Runloop不提供创建的方法,只能获取
+    * Foundation
+        * [NSRunloop currentRunloop];
+        * [NSRunloop mainRunloop];
+    * Core Foundation
+        * CFRunLoopGetCurrent();
+        * CFRunLoopGetMain();
+[CFRunloop源码](https://opensource.apple.com/tarballs/CF/)
+
+
 ## ✅ 什么是runloop?
 
 Runloop是通过内部维护的**事件循环**来对**事件/消息进行管理**的一个对象。
@@ -198,3 +223,22 @@ main函数经过一系列处理后, 内部最终会调用一个系统函数 `mac
 
 * 线程和RunLoop一一对应
 * 自己创建的线程默认是没有RunLoop的
+
+## ✅ 怎样实现一个常驻线程
+
+* 为当前线程开启一个RunLoop
+* 向该RunLoop中添加一个Port/Source等维持RunLoop的事件循环。因为runloop对应的线程如果没有source等事件源需要处理时是无法维持一个事件循环的，所以这里需要添加一个Port来维持RunLoop的事件循环
+* 启动该RunLoop
+
+<img width="953" alt="53F833AA-61A8-427A-8202-0F99566055CB" src="https://user-images.githubusercontent.com/9129983/199719708-af75acc4-1c7d-4046-83f1-bdc4b1d5c15f.png">
+
+当调用`start`方法启动线程, 就会调用到`runRequest`方法：
+<img width="601" alt="B3E04443-000E-4BCA-AA88-75000B7F2C65" src="https://user-images.githubusercontent.com/9129983/199719800-c61851e7-cd05-4d9c-a3e9-73c9b2e47924.png">
+<img width="611" alt="8D0D795C-81FC-4CBE-B312-12CF1218718B" src="https://user-images.githubusercontent.com/9129983/199719844-75792ea0-f6b1-4cd2-8c04-3a287e3c02b6.png">
+
+`CFRunloopAddSource` 这个函数有两个含义: 第一就是创建当前线程的runloop, 第二就向当前runloop的defaultMode下添加一个Source
+
+当调用`CGRunLoopGetCurrent()`时, 如果是在主线程中调用的,那就会返回当前的主线程的runloop , 如果是在自定义线程中,系统就会为当前自定义线程创建一个runloop
+
+## ✅ RunLoop的原理去监控卡顿
+[ios 利用RunLoop的原理去监控卡顿](https://www.cnblogs.com/qiyiyifan/p/11089735.html)
