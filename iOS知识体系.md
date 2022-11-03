@@ -64,6 +64,8 @@
 
 ### 内存管理
 
+* 内存管理布局和策略 
+* Tagged Pointer内存管理 https://github.com/kepuna/Study/wiki/Tagged-Pointer%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86
 * 几个重要数据结构SideTables、SideTable、weak_table_t、RefcountMap https://github.com/kepuna/Study/wiki/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84SideTable%E3%80%81weak_table_t%E3%80%81RefcountMap
 * 引用计数机制 https://github.com/kepuna/Study/wiki/%E5%BC%95%E7%94%A8%E8%AE%A1%E6%95%B0%E8%A1%A8%E6%9C%BA%E5%88%B6
 * weak弱引用原理 https://github.com/kepuna/Study/wiki/weak%E5%8E%9F%E7%90%86
