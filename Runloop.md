@@ -1,0 +1,163 @@
+## ✅ 什么是runloop?
+
+Runloop是通过内部维护的**事件循环**来对**事件/消息进行管理**的一个对象。
+* 没有消息需要处理时，休眠以避免资源占用
+* 有消息处理时，立即被唤醒
+* 以上两点都是通过事件循环实现的
+
+当没有消息处理时**线程进入休眠状态**避免资源占用，而进入休眠状态的过度, 相当于**把当前线程的控制权由用户态转移给了内核态**。
+<img width="773" alt="image" src="https://user-images.githubusercontent.com/9129983/199670013-109dfdde-6760-447b-8aff-968dd9286798.png">
+
+**有消息时要处理时立刻被唤醒**，实际上就是线程完成由内核态到用户态的一个切换。
+<img width="1053" alt="image" src="https://user-images.githubusercontent.com/9129983/199670208-c2039560-3534-419b-b314-bb8570ec1c0f.png">
+
+我们**编写的绝大部分App程序使用的API都是用户层面的**，都发生在用户态。 当我们调用操作系统底层内核相关的一些API时，有些API就会发生状态空间的切换，会从用户态切换到内核态。
+
+**发生状态的切换**是回答什么是Runloop的关键点。
+<img width="854" alt="BADC9E90-2B9E-4BCD-8388-E74A196B466B" src="https://user-images.githubusercontent.com/9129983/199677225-8e2a21fa-8bb2-43b3-976f-6f13b27aacca.png">
+
+
+## ✅ main函数为什么能保持不退出？
+
+因为`main`函数内部会调用一个`UIApplicationMain`这样一个函数,这个函数会启动一个`runloop` , 这个`runloop` 可以不断去接受一些消息 。比如点击
+屏幕触发的事件消息、滑动触发的事件消息、处理网络返回的消息等, runloop处理完相应的消息之后,会进入休眠状态,继续等待下一个消息的到来。
+
+## ✅ 数据结构
+
+runloop 它又是怎么维护这样一套事件循环机制的那 ? 要想搞清楚runloop的事件循环机制, 首先必须要清楚**runloop的基本数据结构**。
+
+** 在 CoreFoundation 里面和RunLoop有关的有5个类**
+* CFRunLoopRef
+* CFRunLoopModeRef
+* CFRunLoopSourceRef
+* CFRunLoopTimerRef
+* CFRunLoopObserverRef
+
+下面看看各个数据结构，它们又是怎样结合起来构成我们的runloop的 ?
+
+### 1、CFRunLoopRef
+
+`CFRunLoop`是[开源](https://github.com/opensource-apple/CF/blob/master/CFRunLoop.c)的，`NSRunLoop`就是对CFRunLoop的封装，提供了面向对象的API。`CFRunLoopRef`类型就是`__CFRunLoop` 结构体
+
+```c++
+struct __CFRunLoop {
+    // ....
+    pthread_mutex_t _lock;			/* locked for accessing mode list */
+    pthread_t _pthread;  // pthread线程 和 RunLoop一一对应
+    uint32_t _winthread;
+    CFMutableSetRef _commonModes; // 类似NSMutableSet<NSString*>
+    CFMutableSetRef _commonModeItems; // 该集合又放着各种Observers、Timers、Sources集合对象，类似NSMutableSet<NSMutableSet*>
+    CFRunLoopModeRef _currentMode;
+    CFMutableSetRef _modes; // 类似NSMutableSet<CFRunLoopMode*>
+    // ....
+    CFAbsoluteTime _runTime;
+    CFAbsoluteTime _sleepTime;
+    CFTypeRef _counterpart;
+};
+```
+* `modes`代表的是当前runloop的多个模式
+* `_commonModeItems`这个集合里放的是各种`Observers`、`Timers`、`Sources`集合对象。
+    * Observers这个集合里放的就是`CFRunloopObserverRef`这种类型的对象
+    * Timers这个集合里放的就是CFRunloopTimerRef这种类型的对象
+<img width="933" alt="87DDA8A0-2E48-4AA8-9DB6-3294D76FF1DE" src="https://user-images.githubusercontent.com/9129983/199683144-9554aa09-4116-4972-97a0-3610a5c6cb97.png">
+
+### 2、CFRunloopModeRef
+
+```c++
+typedef struct __CFRunLoopMode *CFRunLoopModeRef;
+
+struct __CFRunLoopMode {
+    // ...
+    pthread_mutex_t _lock;	/* must have the run loop locked before locking this */
+    CFStringRef _name;
+    //...
+    CFMutableSetRef _sources0; // source0需要手动唤醒线程
+    CFMutableSetRef _sources1; // source1具备唤醒线程的能力
+    CFMutableArrayRef _observers;
+    CFMutableArrayRef _timers;
+    //...
+};
+```
+* CFRunLoopModeRef代表Runloop的模式
+* 一个Runloop包含若干个Mode, 每个Mode又包含若干个Source0/Source1/Timer/Observer
+    * source0包括：触摸事件的处理、performSelector:onThread
+    * source1包括：基于Port的线程间通信、系统事件捕捉
+    * timers包括：NSTimer、performSelector:withObject:afterDelay:
+    * observers 包括：用于监听Runloop的状态、UI刷新、Autorelease pool;
+* Runloop启动时只能选择其中一个Mode, 作为currentMode
+    * 如果需要切换Mode, 只能退出当前Loop,在重新选择一个Mode进入
+    * 目的是把不同组的`Source0/Source1/Timer /Observer`分隔开,互不影响
+* 如果Mode里没有任何`Source0/Source1/Timer /Observer`, Runloop会立马退出
+
+当我们添加一个`source0`到对应的runloop当中时，它并不会主动唤醒当前线程。 我们需要手动去唤醒当前线程，把当前线程从内核态切换到用户态，**这也是source0 和 source1 的本质区别**（即：source0需要手动唤醒线程，source1具备唤醒线程的能力）。 
+
+### 3、CFRunloopSourceRef
+```c++
+struct __CFRunLoopSource {
+    CFRuntimeBase _base;
+    uint32_t _bits;
+    pthread_mutex_t _lock;
+    CFIndex _order;			/* immutable */
+    CFMutableBagRef _runLoops;
+    union {
+	CFRunLoopSourceContext version0;	/* immutable, except invalidation */
+        CFRunLoopSourceContext1 version1;	/* immutable, except invalidation */
+    } _context;
+};
+```
+### 4、CFRunloopTimer
+
+基于事件的定时器，CFRunloopTimer和日常使用的NSTimer是可以免费桥接转换的。
+
+```c++
+struct __CFRunLoopTimer {
+    CFRuntimeBase _base;
+    uint16_t _bits;
+    pthread_mutex_t _lock;
+    CFRunLoopRef _runLoop;
+    CFMutableSetRef _rlModes;
+    CFAbsoluteTime _nextFireDate;
+    CFTimeInterval _interval;		/* immutable */
+    CFTimeInterval _tolerance;          /* mutable */
+    uint64_t _fireTSR;			/* TSR units */
+    CFIndex _order;			/* immutable */
+    CFRunLoopTimerCallBack _callout;	/* immutable */
+    CFRunLoopTimerContext _context;	/* immutable, except invalidation */
+};
+```
+
+### 5、CFRunloopObserver
+
+我们可以通过注册一些Observer, 来完成对runloop一些**相关时间点的监测**,  那runloop都有哪些时间点可以监测？ 一共有6个时间点可以监测：
+```objc
+kCFRunLoopEntry  // 即将进入loop
+kCFRunLoopBeforeTimers  // 即将处理timer
+kCFRunLoopBeforeSources  // 即将处理Source
+kCFRunLoopBeforeWaiting  // 即将进入休眠
+kCFRunLoopAfterWaiting  // 刚从休眠中唤醒 (内核态-》用户态)
+kCFRunLoopExit  // 即将退出loop
+```
+
+在runloop即将进入休眠时会发送`kCFRunLoopBeforWaiting`这个通知, 当runloop发送这个通知的时候,即将要发生用户态到内核态的切换 
+
+### 6、各数据结构间的关系
+<img width="877" alt="9892E040-7F8F-41C0-AE45-9361E205A9ED" src="https://user-images.githubusercontent.com/9129983/199693631-624ae375-296f-4afa-b2d0-7613da7d1325.png">
+
+## ✅ Runloop的Mode
+
+<img width="1027" alt="image" src="https://user-images.githubusercontent.com/9129983/199695438-3baf940c-95ef-4cc5-8237-877d50c63cb7.png">
+
+当我们的runloop允许在某个mode上时, 比如说允许在`mode1`上时, 这个时候`mode2`上的某个source事件或者timter事件、observer事件回调了, 这个时候是没办法接收到`mode2`中所回调的事件的, 这也是runloop之所以有多个`mode`的原因,其实就是起了一个屏蔽的效果。 当我们运行到`mode1`上时就只能处理`mode1`上的sources、timers、obeservers事件, 而此时`mode2`、`mode3`回调回来的事件是接受不到，不能处理的。
+
+## ✅ Runloop对Timer事件的处理
+
+### 1、CommonMode的特殊性
+
+这里有个叫“CommonMode”的概念 。一个mode 可以将自己标记为 “common”属性( 通过将其modeName添加到`CFRunLoop`的`_commonModes`中) ,每当Runloop的内容发生变化时, Runloop都会自动将`_commonModeItems`里的`Source/Observer/Timer` 同步到具有“common” 标记的所有mode里。
+
+这个概念对应的枚举类型是NSRunLoopCommonModes
+* CommonMode不是实际存在的一种Mode，只是同步`Source/Observer/Timer`到多个Mode中的一种技术方案
+
+### 2、NSTimer事件
+
+<img width="983" alt="image" src="https://user-images.githubusercontent.com/9129983/199697787-5539b01f-7693-444c-8c31-5edc898b1eb6.png">
