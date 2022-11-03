@@ -145,19 +145,56 @@ kCFRunLoopExit  // 即将退出loop
 
 ## ✅ Runloop的Mode
 
+系统默认注册了5个Mode, 你可以在[这里](http://iphonedevwiki.net/index.php/CFRunLoop)看到更多的苹果内部的 Mode，但那些 Mode 在开发中就很难遇到了:
+* `kCFRunloopDefaultMode` : App的默认mode, 通常主线程是在这个Mode下运行的
+* `UITrackingRunloopMode` : 界面跟踪的Mode, 用ScrollView追踪触摸滑动, 保证界面滑动时不受其他Mode影响
+* `UIInitializationRunloopMode` : 在刚启动App时进入的第一个mode, 启动完成后就不在使用.
+* `GSEventReceiveRunloopMode`: 接收系统事件的内部Mode, 通常用不到
+* `kCFRunloopCommonModes` : 不是实际存在的一种Mode，只是同步`Source/Observer/Timer`到多个Mode中的一种技术方案
+
+苹果公开提供的Mode有两个：`kCFRunLoopDefaultMode` (NSDefaultRunLoopMode) 和` UITrackingRunLoopMode`，你可以用这两个 modeName 来操作其对应的Mode。
+
+**kCFRunloopCommonModes的特殊性**
+
+这个`kCFRunloopCommonModes`的概念 。一个mode可以将自己标记为 “common”属性(通过将其modeName添加到`CFRunLoop`的`_commonModes`中) ,每当Runloop的内容发生变化时, Runloop都会自动将`_commonModeItems`里的`Source/Observer/Timer` 同步到具有“common” 标记的所有mode里。
+`kCFRunloopCommonModes`不是实际存在的一种Mode，只是同步`Source/Observer/Timer`到多个Mode中的一种技术方案。
+
 <img width="1027" alt="image" src="https://user-images.githubusercontent.com/9129983/199695438-3baf940c-95ef-4cc5-8237-877d50c63cb7.png">
 
 当我们的runloop允许在某个mode上时, 比如说允许在`mode1`上时, 这个时候`mode2`上的某个source事件或者timter事件、observer事件回调了, 这个时候是没办法接收到`mode2`中所回调的事件的, 这也是runloop之所以有多个`mode`的原因,其实就是起了一个屏蔽的效果。 当我们运行到`mode1`上时就只能处理`mode1`上的sources、timers、obeservers事件, 而此时`mode2`、`mode3`回调回来的事件是接受不到，不能处理的。
 
 ## ✅ Runloop对Timer事件的处理
-
-### 1、CommonMode的特殊性
-
-这里有个叫“CommonMode”的概念 。一个mode 可以将自己标记为 “common”属性( 通过将其modeName添加到`CFRunLoop`的`_commonModes`中) ,每当Runloop的内容发生变化时, Runloop都会自动将`_commonModeItems`里的`Source/Observer/Timer` 同步到具有“common” 标记的所有mode里。
-
-这个概念对应的枚举类型是NSRunLoopCommonModes
-* CommonMode不是实际存在的一种Mode，只是同步`Source/Observer/Timer`到多个Mode中的一种技术方案
-
-### 2、NSTimer事件
+**NSTimer事件**
 
 <img width="983" alt="image" src="https://user-images.githubusercontent.com/9129983/199697787-5539b01f-7693-444c-8c31-5edc898b1eb6.png">
+
+## ✅ Runloop事件循环机制
+```c++
+void CFRunLoopRun() // 内部实现事件循环机制
+```
+**程序从点击App图标, 到程序启动, 到最终程序被杀死,  整个过程当中系统是怎么实现的 ?**
+
+<img width="811" alt="D225E0A1-2B59-41FF-8B1C-B6A2A30C4BAE" src="https://user-images.githubusercontent.com/9129983/199699181-8bbbc535-7257-410d-8aed-1178db0b0669.png">
+
+当点击App图标启动程序，最终会走到main函数然后调用`UIApplicationMain` 创建主线程，启动主线程的Runloop:
+
+* 1 当Runloop启动后,会发送一个`kCFRunloopEntry`的通知, 告知当前Observer观察者即将进入Runloop,
+* 2、3 之后,又会发送`kCFRunLoopBeforeTimers`、` kCFRunLoopBeforeSources` 通知观察者即将处理Timers/Source0 事件
+* 4然后就会进入Source0事件的正式处理
+* 5 此时,如果有Source1需要处理, 会通过goto语句跳转过去, 处理唤醒时收到的消息。如果没有Source1 要处理, 处理完Source0后, 当前线程的Runloop将要进行休眠状态,。此时会发送一个`kCFRunLoopBeforeWaiting`的通知, 告知观察者, 然后当前线程会发生由用户态到内核态的切换，正式进入休眠等待唤醒， 唤醒当前线程Runloop大致有3种方法: 
+    * 通过Source1 唤醒
+    * Timer事件回调时间到了会唤醒
+    * 外部手动唤醒
+* 8 当前线程Runloop被唤醒后, 发送`kCFRunloopAfterWaiting` 通知告诉观察者
+* 9  然后发送内核态到用户态的切换, 然后处理唤醒时收到的消息, 消息处理完之后,又会回到将要处理Timer/Source0事件的逻辑, 然后通知Observer, 又继续向下循环执行….
+* 10 之后,当我们`kill`掉App时, 会发送`kCFRunLoopExit`的通知告诉观察者Runloop将要退出, 然后Runloop退出, 线程接着也会销毁
+
+## ✅ Runloop的核心
+<img width="1017" alt="image" src="https://user-images.githubusercontent.com/9129983/199701056-6dd668f6-eed8-494a-9158-a8c3eba232ab.png">
+
+main函数经过一系列处理后, 内部最终会调用一个系统函数 `mach_msg`, 这个系统调用会触发内核态切换。内核态的 `mach_msg ` 函数完成实际的工作, 当基于 `Port `的 `Source1 ` 有消息时就会触发回调, 发送内核态到用户态的切换, 而Source0 要手动标记为待处理, 和手动唤醒Runloop。
+
+## ✅ RunLoop与多线程
+
+* 线程和RunLoop一一对应
+* 自己创建的线程默认是没有RunLoop的
