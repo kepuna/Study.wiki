@@ -1,10 +1,18 @@
-## iOS技术点
+## ✅ iOS技术点
 
 * ❤️ 知识体系结构 https://github.com/kepuna/Study/wiki/iOS%E7%9F%A5%E8%AF%86%E4%BD%93%E7%B3%BB
 * iOS隐私安全设置&openUrl https://github.com/kepuna/Study/wiki/iOS%E9%9A%90%E7%A7%81%E6%9D%83%E9%99%90&openUrl
 * iOS图像处理框架梳理 https://github.com/kepuna/Study/wiki/iOS%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86%E6%A1%86%E6%9E%B6%E6%A2%B3%E7%90%86
 
-## Swift技术点
+## ✅ Swift技术点
+
+* 苹果开发者官网 https://developer.apple.com/library/archive/navigation/
+* Swift.org官网 https://www.swift.org/documentation/api-design-guidelines/
+* SwiftGG小组教程 https://swiftgg.gitbook.io/swift/swift-jiao-cheng
+* SwiftGG翻译的文章 https://swift.gg/page/3/
+* Swift数据结构和算法 http://gewill.org/2019/08/01/Data-Structures-and-Algorithms-in-Swift-Notes-1/
+* 数据结构和排序算法 in Swift https://kiligwyu.com/%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84%E5%92%8C%E6%8E%92%E5%BA%8F%E7%AE%97%E6%B3%95inswift/
+* Swift实现数据结构算法 https://github.com/kodecocodes/swift-algorithm-club
 
 * Swift学习 https://github.com/kepuna/Study/wiki/Swift%E5%AD%A6%E4%B9%A0
 * 如何使用 Swift Package Manager 开发命令行工具？https://github.com/kepuna/Study/wiki/%E5%A6%82%E4%BD%95%E4%BD%BF%E7%94%A8-Swift-Package-Manager-%E5%BC%80%E5%8F%91%E5%91%BD%E4%BB%A4%E8%A1%8C%E5%B7%A5%E5%85%B7%EF%BC%9F
@@ -12,7 +20,12 @@
 * Swift-Process https://github.com/kepuna/Study/wiki/Swift-Process
 * Swift-Pipe https://github.com/kepuna/Study/wiki/Swift---Pipe
 
-## Shell脚本
+## 性能优化
+
+* Matrix for iOS macOS 卡顿监控原理 https://github.com/Tencent/matrix/wiki/Matrix-for-iOS-macOS-%E5%8D%A1%E9%A1%BF%E7%9B%91%E6%8E%A7%E5%8E%9F%E7%90%86
+* 微信读书团队性能优化文章 http://wereadteam.github.io/archives/
+
+## ✅ Shell脚本
 
 * Shell入门 https://github.com/kepuna/Study/wiki/Shell%E5%85%A5%E9%97%A8
 * Shell正则表达式 https://github.com/kepuna/Study/wiki/Shell%E6%AD%A3%E5%88%99%E8%A1%A8%E8%BE%BE%E5%BC%8F
@@ -20,47 +33,55 @@
 * vim操作指南 https://github.com/kepuna/Study/wiki/vim%E6%93%8D%E4%BD%9C%E6%8C%87%E5%8D%97
 * MAC设置环境变量PATH 和查看PATH https://github.com/kepuna/Study/wiki/MAC%E8%AE%BE%E7%BD%AE%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8FPATH-%E5%92%8C%E6%9F%A5%E7%9C%8BPATH
 
-## C/C++学习
+## ✅ C/C++学习
 
 * 测试指针和地址 https://github.com/kepuna/Study/wiki/%E6%B5%8B%E8%AF%95%E6%8C%87%E9%92%88%E5%92%8C%E5%9C%B0%E5%9D%80
 * C语言基础知识 https://github.com/kepuna/Study/wiki/C%E8%AF%AD%E8%A8%80%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86
 * C++面向对象编程 https://github.com/kepuna/Study/wiki/C%E2%9E%95%E2%9E%95%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1%E7%BC%96%E7%A8%8B
 * 深入C语言可变参数 https://github.com/kepuna/Study/wiki/%E6%B7%B1%E5%85%A5C%E8%AF%AD%E8%A8%80%E5%8F%AF%E5%8F%98%E5%8F%82%E6%95%B0
 
-## FFmpeg
+## ✅ FFmpeg
 * ffmpeg0 常用命令和功能 https://github.com/kepuna/Study/wiki/ffmpeg0---%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4%E5%92%8C%E5%8A%9F%E8%83%BD
-
-## 开源项目分析
+* 雷神博客 https://blog.csdn.net/leixiaohua1020/article/details/15811977
+* [零基础入门：实时音视频技术基础知识全面盘点](https://segmentfault.com/a/1190000023362309)
+* LearnOpenGL网站 https://learnopengl-cn.github.io/intro/
 
 ## Xcode
 Xcode警告消除 https://github.com/kepuna/Study/wiki/Xcode%E8%AD%A6%E5%91%8A%E6%B6%88%E9%99%A4
 Xcode 配置环境变量 https://github.com/kepuna/Study/wiki/Xcode-%E9%85%8D%E7%BD%AE%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8F
-## LLVM
 
-## 编译原理
 
-## 操作系统
+## 计算机基础 
+* kodeco https://www.kodeco.com/477-design-patterns-on-ios-using-swift-part-1-2
+* iOS设计模式实现 https://github.com/skyming/Trip-to-iOS-Design-Patterns
+* 刘伟设计模式-实战 https://blog.csdn.net/lovelion/article/details/17517213
 
-## 数据结构&算法
+* 恋上数据结构完整笔记（第1季 + 第2季） https://blog.csdn.net/weixin_43734095/article/details/104847976
+
+* 编译原理 & 操作系统
+
 
 ## 博客&项目
+
 * [GCD系列、Operation、内存管理、Block、核心动画、H5交互、KVC、KVO、Notification、响应链、模型解析、图片缓存处理、UI优化、调试、](https://github.com/huang303513/iOSKeyPointExploration)
 * [关于iOS 性能优化梳理、内存泄露、卡顿、网络、GPU、电量、 App 包体积瘦身、启动速度优化等、Instruments 高级技巧、常见的优化技能- Get — Edit](https://github.com/skyming/iOS-Performance-Optimization)
 * [iOS App 性能优化理论与实践](https://github.com/ShannonChenCHN/iOSAppOptimization)
 * [MVVMFramework - 总结整理下一个快速开发框架，以更优雅的方式写代码，做一个代码艺术家](https://github.com/lovemo/MVVMFramework)
 * [iOS 性能优化资料合集](https://github.com/skyming/iOS-Performance-Optimization)
+* iOS资源大全中文版 https://github.com/jobbole/awesome-ios-cn
 * [孙源-sunnyxx的博客](http://blog.sunnyxx.com/archives/page/3/)
 * [iOS程序犭袁的简书](https://www.jianshu.com/u/96a14318a4de)
 * [iOS程序犭袁收藏的专题](https://www.jianshu.com/c/22618597e6cd)
 * [ YYKit作者的博客 ](https://blog.ibireme.com/)
 * [ 音频文章]( https://msching.github.io/blog/archives/)
 * [iOS的核心动画 - 高级技术](https://github.com/AttackOnDobby/iOS-Core-Animation-Advanced-Techniques)
-
+* iOS-animation-collections各种动画效果案例 https://github.com/aidevjoe/iOS-animation-collections
 * [ 涂耀辉的简书 -》分析了一些框架的源码]( https://www.jianshu.com/u/14431e509ae8)
 * [ 好的开源项目 ]( https://github.com/dkhamsing/open-source-ios-apps/tree/5e7def7a8f070800ea586a90e5981bece9b67611)
 * [ 优秀开源 ]( https://www.cnblogs.com/fengmin/p/5406763.html)
 * 黄文臣 https://blog.csdn.net/Hello_Hwc
 * 念茜的博客- 安全攻防https://blog.csdn.net/yiyaaixuexi 
+* 瓜田 https://www.desgard.com/
 
 ## 常用开发工具快捷键
 
@@ -220,6 +241,10 @@ https://developer.apple.com/library/content/documentation/Cocoa/Conceptual/Value
 
 ## 其他
 * 博客-即时通讯技术分类 http://www.52im.net/thread-115-1-1.html
+* VSCode帮助文档 https://code.visualstudio.com/docs/cpp/config-clang-mac
+* Git使用文档 https://git-scm.com/book/zh/v2/Git-%E5%B7%A5%E5%85%B7-%E5%AD%90%E6%A8%A1%E5%9D%97
+* CocoaPods官方文档 https://guides.cocoapods.org/syntax/podspec.html#specification
 * ⏬ [视频下载Youtube-dl详细使用教程与初学上手示例](https://www.sysgeek.cn/youtube-dl-examples/)
 * Flask本地Mock假数据 https://github.com/kepuna/Study/wiki/Flask%E6%9C%AC%E5%9C%B0Mock%E5%81%87%E6%95%B0%E6%8D%AE
+* 程序员英语词汇宝典 https://learn-english.dev/
 * Github wiki 改变文字颜色`$\color{green}{绿色} $`
