@@ -54,11 +54,11 @@
 * 对象创建过程-alloc https://github.com/kepuna/Study/wiki/%E5%AF%B9%E8%B1%A1%E5%88%9B%E5%BB%BA%E8%BF%87%E7%A8%8B-alloc%E3%80%81init%E3%80%81new
 * 一个对象dealloc释放时做了哪些事情？https://github.com/kepuna/Study/wiki/%E4%B8%80%E4%B8%AA%E5%AF%B9%E8%B1%A1dealloc%E9%87%8A%E6%94%BE%E6%97%B6%E5%81%9A%E4%BA%86%E5%93%AA%E4%BA%9B%E4%BA%8B%E6%83%85%EF%BC%9F
 * objc4-750源码-cache_t方法缓存实现https://github.com/kepuna/Study/wiki/cache_t%E6%96%B9%E6%B3%95%E7%BC%93%E5%AD%98%E5%AE%9E%E7%8E%B0
-* 消息传递机制
-* 消息转发流程
-* 方法缓存实现
-* Method-Swizzling
-* 动态添加方法
+* 方法查找流程 https://github.com/kepuna/Study/wiki/%E6%96%B9%E6%B3%95%E6%9F%A5%E6%89%BE%E6%B5%81%E7%A8%8B
+
+* 动态方法解析&消息转发&动态添加方法 https://github.com/kepuna/Study/wiki/%E5%8A%A8%E6%80%81%E6%96%B9%E6%B3%95%E8%A7%A3%E6%9E%90&%E6%B6%88%E6%81%AF%E8%BD%AC%E5%8F%91
+* 方法缓存实现 https://github.com/kepuna/Study/wiki/cache_t%E6%96%B9%E6%B3%95%E7%BC%93%E5%AD%98%E5%AE%9E%E7%8E%B0
+* Method-Swizzling方法交换 https://github.com/kepuna/Study/wiki/Method-Swizzling-%E6%96%B9%E6%B3%95%E4%BA%A4%E6%8D%A2
 * Hook原理
 * 用NSInvocation 向对象发送消息 https://github.com/kepuna/Study/wiki/%E7%94%A8NSInvocation-%E5%90%91%E5%AF%B9%E8%B1%A1%E5%8F%91%E9%80%81%E6%B6%88%E6%81%AF
 
