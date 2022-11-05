@@ -8,6 +8,14 @@ command + delete 删除光标所在行之前的代码
 ### 搜索
 command +shift + o 打开快速搜索
 
+* 隐藏/打开控制台：command + shift + y
+* 隐藏/打开右侧的工具条 command ＋ option ＋ 0
+* 隐藏/打开左侧的 navigator command + 0(零) 
+
+快速查看方法的调用者：
+![CAE70AB5-39FC-4882-B6AE-A04CA171BADC](https://user-images.githubusercontent.com/9129983/200107038-1d31078d-0e1a-4415-8cd7-b57eed0b0b26.gif)
+
+
 ## ✅ Android Studio常用快捷键
 
 ### 复制/选择
