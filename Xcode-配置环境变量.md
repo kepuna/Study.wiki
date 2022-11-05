@@ -22,7 +22,8 @@ echo "PROJECT_DIR=${PROJECT_DIR}"
 
 #### `$(PROJECT_NAME)` 和 `$(TAEGET_NAME)`
 
-![d36699ade81e649ee11c094c8a51db58.png](evernotecid://2BC0C921-30D5-49CF-9BB2-6BD1A9EB161B/appyinxiangcom/15482973/ENResource/p281)
+![image](https://user-images.githubusercontent.com/9129983/200106977-591fecc6-b407-4724-9106-7856517620cd.png)
+
 * `PROJECT_NAME`： 项目的名称 是`DNStatisticSDK`
 * `TAEGET_NAME`： Target的名称 是`DNStatisticScript`
 
