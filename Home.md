@@ -33,7 +33,7 @@
 ## 开源项目分析
 
 ## Xcode
-
+Xcode警告消除 https://github.com/kepuna/Study/wiki/Xcode%E8%AD%A6%E5%91%8A%E6%B6%88%E9%99%A4
 ## LLVM
 
 ## 编译原理
@@ -49,4 +49,13 @@
 * VS Code快捷键 https://github.com/kepuna/Study/wiki/VS-Code%E5%BF%AB%E6%8D%B7%E9%94%AE
 * Mac终端常用快捷键 https://github.com/kepuna/Study/wiki/Mac%E7%BB%88%E7%AB%AF%E5%B8%B8%E7%94%A8%E5%BF%AB%E6%8D%B7%E9%94%AE
 
-## 技术书籍读书笔记
+## 其他
+* 博客-即时通讯技术分类 http://www.52im.net/thread-115-1-1.html
+* ⏬ [视频下载Youtube-dl详细使用教程与初学上手示例](https://www.sysgeek.cn/youtube-dl-examples/)
+* Flask本地Mock假数据 https://github.com/kepuna/Study/wiki/Flask%E6%9C%AC%E5%9C%B0Mock%E5%81%87%E6%95%B0%E6%8D%AE
+
+* [GCD系列、Operation、内存管理、Block、核心动画、H5交互、KVC、KVO、Notification、响应链、模型解析、图片缓存处理、UI优化、调试、](https://github.com/huang303513/iOSKeyPointExploration)
+* [关于iOS 性能优化梳理、内存泄露、卡顿、网络、GPU、电量、 App 包体积瘦身、启动速度优化等、Instruments 高级技巧、常见的优化技能- Get — Edit](https://github.com/skyming/iOS-Performance-Optimization)
+* [iOS App 性能优化理论与实践](https://github.com/ShannonChenCHN/iOSAppOptimization)
+* [MVVMFramework - 总结整理下一个快速开发框架，以更优雅的方式写代码，做一个代码艺术家](https://github.com/lovemo/MVVMFramework)
+* [iOS 性能优化资料合集](https://github.com/skyming/iOS-Performance-Optimization)
