@@ -34,6 +34,7 @@
 
 ## Xcode
 Xcode警告消除 https://github.com/kepuna/Study/wiki/Xcode%E8%AD%A6%E5%91%8A%E6%B6%88%E9%99%A4
+Xcode 配置环境变量 https://github.com/kepuna/Study/wiki/Xcode-%E9%85%8D%E7%BD%AE%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8F
 ## LLVM
 
 ## 编译原理
