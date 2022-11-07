@@ -42,6 +42,8 @@
 * 哈希冲突常见解决方法 https://github.com/kepuna/Study/wiki/%E5%93%88%E5%B8%8C%E5%86%B2%E7%AA%81%E5%B8%B8%E8%A7%81%E8%A7%A3%E5%86%B3%E6%96%B9%E6%B3%95
 
 * iOS App签名的原理 https://wereadteam.github.io/2017/03/13/Signature/
+* dyld探索
+* Mach-O探索
 
 ### Runtime相关
 
@@ -79,15 +81,12 @@
 
 ### 多线程 
 
-* GCD各大方法
-* NSOperation / NSOperationQueue
-* NSThread
-* pthread的运用
+* GCD/NSOperation / NSOperationQueue/NSThread/pthread的运用 https://github.com/kepuna/Study/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B
 * 线程同步&锁（互斥锁、自旋锁、递归锁）https://github.com/kepuna/Study/wiki/%E7%BA%BF%E7%A8%8B%E5%90%8C%E6%AD%A5&%E9%94%81
 
 ### Runloop
 
-* 什么是Runloop
+* 什么是Runloop https://github.com/kepuna/Study/wiki/Runloop
 * Mode/Source/Timer/Oberver
 * 事件循环机制
 * Runloop域NSTimer
@@ -97,11 +96,13 @@
 
 ### 网络
 
-* HTTP协议各字段含义
+* HTTP协议各字段含义 https://github.com/kepuna/Study/wiki/HTTP%E5%8D%8F%E8%AE%AE
 * HTTPS与网络安全
 * TCP/UDP
 * DNS解析
 * Session/ Cookie
+* NSURLSession https://github.com/kepuna/Study/wiki/NSURLSession
+* NSURLSession与线程问题 https://github.com/kepuna/Study/wiki/NSURLSession%E4%B8%8E%E7%BA%BF%E7%A8%8B%E9%97%AE%E9%A2%98
 
 ### 设计模式
 
@@ -113,10 +114,7 @@
 
 ### 架构/框架设计
 
-* 图片缓存框架设计
-* 时间统计框架设计
-* 复杂页面架构设计
-* 客户端整体架构设计
+* 图片缓存、时间统计、MVVM、客户端整体架构设计 https://github.com/kepuna/Study/wiki/%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1%E7%9B%B8%E5%85%B3
 
 ### 算法
 
@@ -134,5 +132,10 @@
 * RAC
 * AsyncDisplayKit
 
+### 图形图像
+
+* iOS图像处理框架梳理 https://github.com/kepuna/Study/wiki/iOS%E5%9B%BE%E5%83%8F%E5%A4%84%E7%90%86%E6%A1%86%E6%9E%B6%E6%A2%B3%E7%90%86
+* ImageIO框架 https://github.com/kepuna/Study/wiki/ImageIO%E6%A1%86%E6%9E%B6
+* 图片解码到渲染过程 https://github.com/kepuna/Study/wiki/%E5%9B%BE%E7%89%87%E8%A7%A3%E7%A0%81%E5%88%B0%E6%B8%B2%E6%9F%93%E8%BF%87%E7%A8%8B
 
 以真题入手,分析其中的技术原理,然后分析企业级的实践来加深印象
