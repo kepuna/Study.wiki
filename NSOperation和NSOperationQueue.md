@@ -261,6 +261,86 @@ NSOperationQueue *queue = [[NSOperationQueue alloc] init];
 `maxConcurrentOperationCount`设置为1时，operation一个一个执行。
 `maxConcurrentOperationCount`设置为2时，`operation1，2`先同时执行，再执行`operation3`。
 
+## ✅ NSOperation依赖
+
+`NSOperation`能添加`operation对象`之间的依赖关系。通过设置依赖，可以很方便的控制`operation`之间的执行先后顺序。`NSOperation` 提供了3个接口供我们管理和查看依赖:
+
+```objc
+// 添加依赖，使当前操作依赖于操作 op 的完成
+// 官方介绍：Makes the receiver dependent on the completion of the specified operation.
+- (void)addDependency:(NSOperation *)op;
+// 移除依赖，取消当前操作对操作 op 的依赖 
+- (void)removeDependency:(NSOperation *)op; 
+// 在当前操作开始执行之前完成执行的所有操作对象数组
+@property (readonly, copy) NSArray<NSOperation *> *dependencies; 
+```
+[addDependency详情](https://developer.apple.com/documentation/foundation/nsoperation/1412859-adddependency)
+
+举例
+```objc
+- (void)main {
+    @try {
+        @autoreleasepool {
+            //在这里定义自己的并发任务
+            NSLog(@"name=%@开始执行",self.name);
+            dispatch_async(dispatch_get_global_queue(0, 0), ^{
+               
+                 //任务执行完成后要实现相应的KVO
+                [self willChangeValueForKey:@"isFinished"];
+                [self willChangeValueForKey:@"isExecuting"];
+                executing = NO;
+                finished = YES;
+                [self didChangeValueForKey:@"isExecuting"];
+                [self didChangeValueForKey:@"isFinished"];
+                NSLog(@"name=%@完成,%@",self.name, [NSThread currentThread]);
+            });
+        }
+    } @catch (NSException *exception) {
+        
+    } @finally {
+        
+    }
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    
+    NSOperationQueue *opQueue = [[NSOperationQueue alloc] init];
+    ZZCocurrentOperation *operation1 = [[ZZCocurrentOperation alloc] init];
+    ZZCocurrentOperation *operation2 = [[ZZCocurrentOperation alloc] init];
+    ZZCocurrentOperation *operation3 = [[ZZCocurrentOperation alloc] init];
+    ZZCocurrentOperation *operation4 = [[ZZCocurrentOperation alloc] init];
+    ZZCocurrentOperation *operation5 = [[ZZCocurrentOperation alloc] init];
+    
+    operation1.name = @"op1";
+    operation2.name = @"op2";
+    operation3.name = @"op3";
+    operation4.name = @"op4";
+    operation5.name = @"op5";
+    
+    [operation2 addDependency:operation3]; // 先执行完op3再执行op2
+    [operation3 addDependency:operation4]; // 先执行完op3再执行op4
+
+    [opQueue addOperation:operation1];
+    [opQueue addOperation:operation2];
+    [opQueue addOperation:operation3];
+    [opQueue addOperation:operation4];
+    [opQueue addOperation:operation5];
+}
+
+// Log结果
+// name=op4开始执行
+// name=op5开始执行
+// name=op1开始执行
+// name=op5完成,<NSThread: 0x2818ee000>{number = 12, name = (null)}
+// name=op4完成,<NSThread: 0x2818f0440>{number = 13, name = (null)}
+// name=op1完成,<NSThread: 0x2818ee0c0>{number = 15, name = (null)}
+// name=op3开始执行
+// name=op3完成,<NSThread: 0x2818ee0c0>{number = 15, name = (null)}
+// name=op2开始执行
+// name=op2完成,<NSThread: 0x2818ee0c0>{number = 15, name = (null)}
+```
+
 ## ✅ NSOperation优先级
 
 ```objc
@@ -279,26 +359,27 @@ NSOperationQueue *queue = [[NSOperationQueue alloc] init];
     operation1.queuePriority = NSOperationQueuePriorityLow;
     operation3.queuePriority = NSOperationQueuePriorityVeryHigh;
 
+    // operation添加到queue的顺序并不能决定operation执行顺序，执行顺序取决于多种因素比如依赖、优先级等
     [opQueue addOperation:operation1];
     [opQueue addOperation:operation2];
     [opQueue addOperation:operation3];
 }
 // 多次运行Log结果
-name=op2,<NSThread: 0x2836cc0c0>{number = 7, name = (null)}
-name=op3,<NSThread: 0x2836c7d00>{number = 9, name = (null)}
-name=op1,<NSThread: 0x283683080>{number = 8, name = (null)}
+// name=op2,<NSThread: 0x2836cc0c0>{number = 7, name = (null)}
+// name=op3,<NSThread: 0x2836c7d00>{number = 9, name = (null)}
+// name=op1,<NSThread: 0x283683080>{number = 8, name = (null)}
 
-name=op3,<NSThread: 0x28083d040>{number = 10, name = (null)}
-name=op2,<NSThread: 0x28083d100>{number = 9, name = (null)}
-name=op1,<NSThread: 0x280838000>{number = 8, name = (null)}
+// name=op3,<NSThread: 0x28083d040>{number = 10, name = (null)}
+// name=op2,<NSThread: 0x28083d100>{number = 9, name = (null)}
+// name=op1,<NSThread: 0x280838000>{number = 8, name = (null)}
 
-name=op1,<NSThread: 0x280781140>{number = 8, name = (null)}
-name=op3,<NSThread: 0x28078a640>{number = 10, name = (null)}
-name=op2,<NSThread: 0x28078ce40>{number = 9, name = (null)}
+// name=op1,<NSThread: 0x280781140>{number = 8, name = (null)}
+// name=op3,<NSThread: 0x28078a640>{number = 10, name = (null)}
+// name=op2,<NSThread: 0x28078ce40>{number = 9, name = (null)}
 
-name=op2,<NSThread: 0x281569400>{number = 8, name = (null)}
-name=op3,<NSThread: 0x28156d7c0>{number = 9, name = (null)}
-name=op1,<NSThread: 0x281572d40>{number = 7, name = (null)}
+// name=op2,<NSThread: 0x281569400>{number = 8, name = (null)}
+// name=op3,<NSThread: 0x28156d7c0>{number = 9, name = (null)}
+// name=op1,<NSThread: 0x281572d40>{number = 7, name = (null)}
 ```
 通过打印结果可知，我个人理解是设置了高优先级只是代表优先执行的概率会更高，但是并不代表一定会优先执行。
 
