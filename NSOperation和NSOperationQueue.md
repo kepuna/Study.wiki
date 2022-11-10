@@ -301,3 +301,57 @@ name=op3,<NSThread: 0x28156d7c0>{number = 9, name = (null)}
 name=op1,<NSThread: 0x281572d40>{number = 7, name = (null)}
 ```
 通过打印结果可知，我个人理解是设置了高优先级只是代表优先执行的概率会更高，但是并不代表一定会优先执行。
+
+
+## ✅ NSOperation常见面试题
+
+`NSOperation`需要和`NSOperationQueue`配合使用来实现多线程方案
+* 添加任务依赖
+* 任务执行状态控制
+* 最大并发量
+
+### 任务执行状态
+
+* isReady
+* isExecuting
+* isFinished
+* isCancelled
+
+**应该怎样控制NSOperation的任务执行状态？**
+
+* 如果只重写了main方法, 是系统底层帮我们控制变更NSOperation的任务执行状态,我们不需要负责，系统会自动帮我们变更任务完成，任务退出...
+* 如果重写了start方法, 我们就要自己控制NSOperation的任务执行状态了
+
+相关源码可查看: [gnustep-base-1.24.9 源码下载](http://www.gnustep.org/resources/downloads.php)
+
+GNUStep是GNU计划的项目之一, 它将Cocoa的OC库重新开源了一遍, 虽然GNUStep不是苹果官方源码, 但是很有参考价值。
+
+#### NSOperation 的start方法底层实现
+
+基于[gnustep-base-1.24.9 源码分析一下, 为什么重写start方法和重写main方法, 为什么会有对NSOperation状态控制的区别那 ??
+![image](https://user-images.githubusercontent.com/9129983/195034656-7622f032-b4c7-4919-bd64-6f662ff35d54.png)
+![image](https://user-images.githubusercontent.com/9129983/195034800-f8fe51b5-fffe-4ab5-9ec9-5b3558df41ed.png)
+![image](https://user-images.githubusercontent.com/9129983/195034933-c170941f-8fda-42dc-ba10-d8e06b33b59e.png)
+![image](https://user-images.githubusercontent.com/9129983/195035052-e82760de-e2b7-4c7b-9749-f6c0dbcad2bb.png)
+![image](https://user-images.githubusercontent.com/9129983/195035114-9e7a2e82-2b55-4065-b590-c0639a8226a4.png)
+
+* 首先创建一个自动释放器, 然后获取线程的优先级, 之后做了一系列的状态的异常判断,  包括是否已完成,是否在执行中,是否就绪等异常判断, 
+* 如果前面这些异常判断都通过之后, 会判断当前是否处于执行中, 如果不在执行中,就设置NSOperation为执行中的状态
+* 在这之后又会判断,当前任务是否有被取消, 如果没有被取消,就会调用NSOperation的main函数
+* 之后会调用当前NSOperation的finish方法, 然后调用自动释放池的release操作
+
+#### NSOperation的finish方法
+
+NSOperation的finish方法 内部实现: 其实就是通过kvo的方式去变更finished标记位
+
+![image](https://user-images.githubusercontent.com/9129983/195035440-7b642ea2-9523-42ec-ade6-c1c03107f05f.png)
+
+当我们通过kvo的方式变更了finished标记位, 系统就会在合适的时机通过NSOperationQueue 来监听这个kvo键值对, 在合适的时机去把NSOperation移除掉
+
+综上所说,就是我们重写了 main函数, 而没重写start函数情况下的 NSOperation的状态控制, 可见系统已经帮我们维护了关于任务执行状态的变更;
+
+假如我们自己重写了start方法, 就相当于系统帮我们维护的操作,都被我们覆盖掉了,此时我们就需要自己手动去控制任务的状态了, 什么时机应该是isFinished, 什么时机应该是isExcute…
+
+* 系统是怎样移除一个isFinished=YES的NSOperation的 ?
+
+答案: 通过KVO
