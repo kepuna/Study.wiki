@@ -81,7 +81,8 @@
 
 ### 多线程 
 
-* GCD/NSOperation / NSOperationQueue/NSThread/pthread的运用 https://github.com/kepuna/Study/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8B
+* GCD/NSOperation / NSOperationQueue/NSThread/pthread的运用 https://github.com/kepuna/Study/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8BGCD
+* 
 * 线程同步&锁（互斥锁、自旋锁、递归锁）https://github.com/kepuna/Study/wiki/%E7%BA%BF%E7%A8%8B%E5%90%8C%E6%AD%A5&%E9%94%81
 
 ### Runloop
@@ -126,6 +127,11 @@
 * 求无序数组当中的中位数
 
 ### 第三方库
+
+* GCD https://github.com/kepuna/Study/wiki/%E5%A4%9A%E7%BA%BF%E7%A8%8BGCD
+* NSOperation和NSOperationQueue https://github.com/kepuna/Study/wiki/NSOperation%E5%92%8CNSOperationQueue
+* NSURLSession https://github.com/kepuna/Study/wiki/NSURLSession
+* NSURLSession与线程问题 https://github.com/kepuna/Study/wiki/NSURLSession%E4%B8%8E%E7%BA%BF%E7%A8%8B%E9%97%AE%E9%A2%98
 
 * AFNetworking https://github.com/kepuna/Study/wiki/AFN%E6%BA%90%E7%A0%81%E8%A7%A3%E6%9E%90
 * YYImage框架整体剖析 https://github.com/kepuna/Study/wiki/YYImage%E6%A1%86%E6%9E%B6%E6%95%B4%E4%BD%93%E5%89%96%E6%9E%90
