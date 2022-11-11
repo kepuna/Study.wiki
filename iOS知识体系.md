@@ -139,6 +139,7 @@
 * YYWebImage源码剖析 https://github.com/kepuna/Study/wiki/YYWebImage%E6%BA%90%E7%A0%81%E5%89%96%E6%9E%90
 * SDWebImage(4.4.1)下载图片实现 https://github.com/kepuna/Study/wiki/SDWebImage(4.4.1)%E5%AE%9E%E7%8E%B0%E5%88%86%E6%9E%90
 * SDWebImage(4.4.1)缓存图片实现 https://github.com/kepuna/Study/wiki/SDWebImage(4.4.1)%E7%BC%93%E5%AD%98%E5%9B%BE%E7%89%87%E5%AE%9E%E7%8E%B0
+* SDWebImage编解码
 * RAC
 * AsyncDisplayKit
 
