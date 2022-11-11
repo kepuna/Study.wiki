@@ -598,7 +598,7 @@ didReceiveResponse:(NSURLResponse *)response
  completionHandler:(void (^)(NSURLSessionResponseDisposition disposition))completionHandler {
   
     NSURLSessionResponseDisposition disposition = NSURLSessionResponseAllow;
-    NSInteger expected = (NSInteger)response.expectedContentLength;
+    NSInteger expected = (NSInteger)response.expectedContentLength; // 期望的总长度
     expected = expected > 0 ? expected : 0;
     self.expectedSize = expected;
     self.response = response;
@@ -616,7 +616,7 @@ didReceiveResponse:(NSURLResponse *)response
         self.imageData = [[NSMutableData alloc] initWithCapacity:self.expectedSize];
     }
     [self.imageData appendData:data];
-
+    // 如果配置的渐进式下载
     if ((self.options & SDWebImageDownloaderProgressiveDownload) && self.expectedSize > 0) {
         // Get the image data
         __block NSData *imageData = [self.imageData copy];
@@ -712,6 +712,10 @@ didReceiveResponse:(NSURLResponse *)response
     // ...
 }
 ```
+
+上边 `URLSession:dataTask:didReceiveData:` 方法处理了接收到数据的逻辑。按照正常想法，当我们接受到数据的时候，只要把收据拼接起来，根据设置选项，调用`processBlock`回调就行了，为什么这个方法中用了如此大的篇幅来处理图片数据呢？
+
+答案就是，即使图片没有下载完，在**下载过程中我们也能根据已经获取的图片数据（data）来显示一张数据不完整的图片**。 通过这样一个细节，我想到了很多应用场景，比如说，之前看到过一个场景，通过滑动`slider` 自上而下的显示一张图片的部分内容，我们完全可以通过上边的代码来实现。根据`slider`的`value`来控制整个`NSData`的大小，来合成图片。当然这也跟图片的组成有关。
 
 ## ✅ 图片正常下载完毕的方法
 
