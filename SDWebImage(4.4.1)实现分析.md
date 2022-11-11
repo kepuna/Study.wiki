@@ -589,6 +589,142 @@ didReceiveResponse:(NSURLResponse *)response
 ## ✅ SDWebImageDownloaderOperation的session代理回调
 
 ```objc
-## 
+#pragma mark NSURLSessionDataDelegate
+
+// 接收到服务器响应的时候调用
+- (void)URLSession:(NSURLSession *)session
+          dataTask:(NSURLSessionDataTask *)dataTask
+didReceiveResponse:(NSURLResponse *)response
+ completionHandler:(void (^)(NSURLSessionResponseDisposition disposition))completionHandler {
+  
+    NSURLSessionResponseDisposition disposition = NSURLSessionResponseAllow;
+    NSInteger expected = (NSInteger)response.expectedContentLength;
+    expected = expected > 0 ? expected : 0;
+    self.expectedSize = expected;
+    self.response = response;
+    // ....
+
+    //必须告诉系统是否接收服务器返回的数据
+    //默认是completionHandler(NSURLSessionResponseAllow)
+    //可以再这边通过响应的statusCode来判断否接收服务器返回的数据
+    completionHandler(NSURLSessionResponseAllow);
+}
+
+// 接受到服务器返回数据的时候调用,可能被调用多次
+- (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)dataTask didReceiveData:(NSData *)data {
+    if (!self.imageData) {
+        self.imageData = [[NSMutableData alloc] initWithCapacity:self.expectedSize];
+    }
+    [self.imageData appendData:data];
+
+    if ((self.options & SDWebImageDownloaderProgressiveDownload) && self.expectedSize > 0) {
+        // Get the image data
+        __block NSData *imageData = [self.imageData copy];
+        // Get the total bytes downloaded
+        const NSInteger totalSize = imageData.length;
+        // Get the finish status
+        BOOL finished = (totalSize >= self.expectedSize);
+        
+        // ..省略
+        
+        // progressive decode the image in coder queue
+        dispatch_async(self.coderQueue, ^{
+            UIImage *image = [self.progressiveCoder incrementallyDecodedImageWithData:imageData finished:finished];
+            if (image) {
+                NSString *key = [[SDWebImageManager sharedManager] cacheKeyForURL:self.request.URL];
+                image = [self scaledImageForKey:key image:image];
+                if (self.shouldDecompressImages) { // 是否解码
+                    image = [[SDWebImageCodersManager sharedInstance] decompressedImageWithImage:image data:&imageData options:@{SDWebImageCoderScaleDownLargeImagesKey: @(NO)}];
+                }
+                [self callCompletionBlocksWithImage:image imageData:nil error:nil finished:NO];
+            }
+        });
+    }
+
+    for (SDWebImageDownloaderProgressBlock progressBlock in [self callbacksForKey:kProgressCallbackKey]) {
+        progressBlock(self.imageData.length, self.expectedSize, self.request.URL);
+    }
+}
+
+// 将要缓存响应的时候调用（必须是默认会话模式，GET请求才可以）
+- (void)URLSession:(NSURLSession *)session dataTask:(NSURLSessionDataTask *)dataTask willCacheResponse:(NSCachedURLResponse *)proposedResponse completionHandler:(void (^)(NSCachedURLResponse * _Nullable))completionHandler {
+    //可以在这边更改是否缓存，默认的话是completionHandler(proposedResponse)
+    //不想缓存的话可以设置completionHandler(nil)
+    completionHandler(proposedResponse);
+}
+
+#pragma mark NSURLSessionTaskDelegate
+
+// 请求完成或者是失败的时候调用
+- (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error {
+    // ...省略
+    // make sure to call `[self done]` to mark operation as finished
+    if (error) {
+        [self callCompletionBlocksWithError:error];
+        [self done];
+    } else {
+        if ([self callbacksForKey:kCompletedCallbackKey].count > 0) {
+            /**
+             *  If you specified to use `NSURLCache`, then the response you get here is what you need.
+             */
+            __block NSData *imageData = [self.imageData copy];
+            if (imageData) {
+                // decode the image in coder queue
+                dispatch_async(self.coderQueue, ^{
+                    // 将请求回来的二进制数据 转化为image对象
+                    UIImage *image = [[SDWebImageCodersManager sharedInstance] decodedImageWithData:imageData];
+                    NSString *key = [[SDWebImageManager sharedManager] cacheKeyForURL:self.request.URL];
+                    image = [self scaledImageForKey:key image:image];
+                    
+                    BOOL shouldDecode = YES;
+                    // ...省略 根据设置修改 shouldDecode的值
+                    
+                    if (shouldDecode) {
+                        if (self.shouldDecompressImages) {
+                            // 是否进行缩放处理
+                            BOOL shouldScaleDown = self.options & SDWebImageDownloaderScaleDownLargeImages;
+                            // 对上面的image进行解压缩，得到bitMap位图，然后重新生成一个image对象
+                            // 内部会调用到 `+ (UIImage *)decodedImageWithImage:(UIImage *)image`
+                            image = [[SDWebImageCodersManager sharedInstance] decompressedImageWithImage:image data:&imageData options:@{SDWebImageCoderScaleDownLargeImagesKey: @(shouldScaleDown)}];
+                        }
+                    }
+                    CGSize imageSize = image.size;
+                    if (imageSize.width == 0 || imageSize.height == 0) {
+                        [self callCompletionBlocksWithError:...];
+                    } else {
+                        // 接受成功完成，下面有具体实现 ⬇️
+                        [self callCompletionBlocksWithImage:image imageData:imageData error:nil finished:YES];
+                    }
+                    [self done];
+                });
+            } else {
+                [self callCompletionBlocksWithError:...];
+                [self done];
+            }
+        } else {
+            [self done];
+        }
+    }
+}
+
+// 接收到凭证验证时调用 (这个方法跟HTTPS有关系)
+- (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition disposition, NSURLCredential *credential))completionHandler {
+    // ...
+}
 ```
 
+## ✅ 图片正常下载完毕的方法
+
+```objc
+- (void)callCompletionBlocksWithImage:(nullable UIImage *)image
+                            imageData:(nullable NSData *)imageData
+                                error:(nullable NSError *)error
+                             finished:(BOOL)finished {
+    NSArray<id> *completionBlocks = [self callbacksForKey:kCompletedCallbackKey];
+    dispatch_main_async_safe(^{
+        for (SDWebImageDownloaderCompletedBlock completedBlock in completionBlocks) {
+            completedBlock(image, imageData, error, finished);
+        }
+    });
+}
+```
