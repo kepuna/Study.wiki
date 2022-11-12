@@ -142,6 +142,7 @@
 * SDWebImage编解码
 * RAC
 * AsyncDisplayKit
+* iOS缓存框架设计 https://github.com/kepuna/Study/wiki/iOS%E7%BC%93%E5%AD%98%E6%A1%86%E6%9E%B6%E8%AE%BE%E8%AE%A1
 
 ### 图形图像
 
