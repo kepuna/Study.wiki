@@ -3,7 +3,10 @@
 
 ![image](https://user-images.githubusercontent.com/9129983/200720122-24d2d0fe-3002-4385-88a6-7a8732c5b799.png)
 
-`SDWebImageManager` 是单例类，它通过操作`SDWebImageDownloader`和`SDImageCache` 完成图片的下载和缓存功能。
+* `SDWebImageManager` 是单例类，它通过操作`SDWebImageDownloader`和`SDImageCache` 完成图片的下载和缓存功能
+* `SDWebImageDownloaderOperation`：继承自`NSOperation`
+* `UIView+WebCacheOperation`：为UIView添加了一个字典属性`operationDictionary`。该字典存的是一个个**SDWebImageCombinedOperation**类型的operation对象，`SDWebImageCombinedOperation`对象管理下载/缓存操作任务。同样，可以从该字典中拿到每一个operation对象，通过该对象可以`cancel`掉当前控件上面的下载/缓存操作任务
+* `UIImageView+WebCache`：为UIImageView添加了一个字符串属性`imageURLKey`。对应的就是当前UIImageView控件上的图片URL
 
 ![image](https://user-images.githubusercontent.com/9129983/200718522-b02022e1-0762-4e70-8dc0-14f91a4b1637.png)
 
@@ -31,10 +34,149 @@
 ```
 * 协议 `SDWebImageOperation` 只有一个`cancel`方法
 * `SDWebImageCombinedOperation` 内包含了缓存和下载操作
-* `SDWebImageManager` 内通过管理是一个一个 `SDWebImageCombinedOperation`类型的operation来完成的下载/缓存任务
+* `SDWebImageManager` 内通过管理是一个一个 `SDWebImageCombinedOperation`类型的operation来完成的下载/缓存任务，一个个operation对象存在一个 `operationDictionary` 的容器中（详情可见 `UIView+WebCacheOperation.m` 文件说明）
 * `SDWebImageManager`的`loadImageWithURL...`方法返回一个 `SDWebImageCombinedOperation`类型的operation对象
 * `SDWebImageDownloader`的`downloadImageWithURL...`方法返回的是一个`SDWebImageDownloadToken`类型的downloadToken对象
-* `SDWebImageDownloader`内通过管理一个个 `SDWebImageDownloaderOperation` 类型的operation对象来完成下载操作，operation对象是加入到downloadQueue中
+* `SDWebImageDownloader`内通过管理一个个 `SDWebImageDownloaderOperation` 类型的operation对象来完成下载操作，一个个operation对象是存在一个`URLOperations`的字典容器中，operation对象是加入到downloadQueue中就开始执行
+*  `SDWebImageDownloaderOperation` 中维护一个callbackBlocks数组来管理每个operation的 `progressBlock` 和 `completedBlock`
+
+```objc
+// UIView+WebCache.m
+- (void)sd_internalSetImageWithURL:(nullable NSURL *)url
+                  placeholderImage:(nullable UIImage *)placeholder
+                           options:(SDWebImageOptions)options
+                      operationKey:(nullable NSString *)operationKey
+                     setImageBlock:(nullable SDSetImageBlock)setImageBlock
+                          progress:(nullable SDWebImageDownloaderProgressBlock)progressBlock
+                         completed:(nullable SDExternalCompletionBlock)completedBlock
+                           context:(nullable NSDictionary<NSString *, id> *)context {
+    
+    // 先取消控件上 正在执行的SDWebImageCombinedOperation类型的operation
+    NSString *validOperationKey = operationKey ?: NSStringFromClass([self class]);
+    [self sd_cancelImageLoadOperationWithKey:validOperationKey];
+    objc_setAssociatedObject(self, &imageURLKey, url, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    
+    // ...省略代码
+    if (url) {
+
+        //...省略代码
+        
+        SDWebImageManager *manager = [SDWebImageManager sharedManager];
+        
+        SDWebImageDownloaderProgressBlock combinedProgressBlock = ^(NSInteger receivedSize, NSInteger expectedSize, NSURL * _Nullable targetURL) {
+          //...
+        };
+        // 返回的是SDWebImageCombinedOperation类型的operation
+        id <SDWebImageOperation> operation = [manager loadImageWithURL:url options:options progress:combinedProgressBlock completed:^(UIImage *image, NSData *data, NSError *error, SDImageCacheType cacheType, BOOL finished, NSURL *imageURL) {
+            // ...
+        }];
+        [self sd_setImageLoadOperation:operation forKey:validOperationKey];
+    } else {
+        // ...处理异常情况
+    }
+}
+
+// SDWebImageManager.m
+- (id <SDWebImageOperation>)loadImageWithURL:(nullable NSURL *)url
+                                     options:(SDWebImageOptions)options
+                                    progress:(nullable SDWebImageDownloaderProgressBlock)progressBlock
+                                   completed:(nullable SDInternalCompletionBlock)completedBlock {
+    // ...
+    SDWebImageCombinedOperation *operation = [SDWebImageCombinedOperation new];
+    operation.manager = self;
+    // Cache返回的是 NSOperation类型的 cacheOperation
+    operation.cacheOperation = [self.imageCache queryCacheOperationForKey:key options:cacheOptions done:^(UIImage *cachedImage, NSData *cachedData, SDImageCacheType cacheType) {
+    
+        // ....
+        // Downloader 返回的是 SDWebImageDownloadToken类型的downloadToken
+        operation.downloadToken = [self.imageDownloader downloadImageWithURL:url options:downloaderOptions progress:progressBlock completed:^(UIImage *downloadedImage, NSData *downloadedData, NSError *error, BOOL finished) {
+            // ....
+        }
+        // ....
+    }];
+    return operation;
+}
+
+// SDWebImageDownloader.m
+- (nullable SDWebImageDownloadToken *)downloadImageWithURL:(nullable NSURL *)url
+                                                   options:(SDWebImageDownloaderOptions)options
+                                                  progress:(nullable SDWebImageDownloaderProgressBlock)progressBlock
+                                                 completed:(nullable SDWebImageDownloaderCompletedBlock)completedBlock {
+
+    return [self addProgressCallback:progressBlock completedBlock:completedBlock forURL:url createCallback:^SDWebImageDownloaderOperation *{
+        NSMutableURLRequest *request = [[NSMutableURLRequest alloc] initWithURL:url cachePolicy:cachePolicy timeoutInterval:timeoutInterval];
+        request.xxx = xxx;
+        // ...
+        SDWebImageDownloaderOperation *operation = [[sself.operationClass alloc] initWithRequest:request inSession:sself.session options:options];
+        operation.xxx = xxx;
+        // ...
+        return operation;
+    }];
+}
+
+// SDWebImageDownloader.m
+- (nullable SDWebImageDownloadToken *)addProgressCallback:(SDWebImageDownloaderProgressBlock)progressBlock
+                                           completedBlock:(SDWebImageDownloaderCompletedBlock)completedBlock
+                                                   forURL:(nullable NSURL *)url
+                                           createCallback:(SDWebImageDownloaderOperation *(^)(void))createCallback {
+   
+   // ... 省略url容错逻辑
+    
+    LOCK(self.operationsLock);
+    SDWebImageDownloaderOperation *operation = [self.URLOperations objectForKey:url];
+    // There is a case that the operation may be marked as finished, but not been removed from `self.URLOperations`.
+    if (!operation || operation.isFinished) {
+        operation = createCallback();
+        __weak typeof(self) wself = self;
+        operation.completionBlock = ^{
+            __strong typeof(wself) sself = wself;
+            if (!sself) {
+                return;
+            }
+            LOCK(sself.operationsLock);
+            [sself.URLOperations removeObjectForKey:url];
+            UNLOCK(sself.operationsLock);
+        };
+        [self.URLOperations setObject:operation forKey:url];
+        // downloadQueue是并发队列，并发数6
+        [self.downloadQueue addOperation:operation];
+    }
+    UNLOCK(self.operationsLock);
+
+    id downloadOperationCancelToken = [operation addHandlersForProgress:progressBlock completed:completedBlock];
+    
+    SDWebImageDownloadToken *token = [SDWebImageDownloadToken new];
+    token.downloadOperation = operation;
+    token.url = url;
+    token.downloadOperationCancelToken = downloadOperationCancelToken;
+    return token;
+}
+
+// SDWebImageDownloaderOperation.m
+- (nullable id)addHandlersForProgress:(nullable SDWebImageDownloaderProgressBlock)progressBlock
+                            completed:(nullable SDWebImageDownloaderCompletedBlock)completedBlock {
+    SDCallbacksDictionary *callbacks = [NSMutableDictionary new];
+    if (progressBlock) callbacks[kProgressCallbackKey] = [progressBlock copy];
+    if (completedBlock) callbacks[kCompletedCallbackKey] = [completedBlock copy];
+    LOCK(self.callbacksLock);
+    // callbackBlocks 数组，里面存的是callbacks字典
+    [self.callbackBlocks addObject:callbacks];
+    UNLOCK(self.callbacksLock);
+    return callbacks;
+}
+```
+
+- (void)reset {
+    LOCK(self.callbacksLock);
+    [self.callbackBlocks removeAllObjects];
+    UNLOCK(self.callbacksLock);
+    self.dataTask = nil;
+    
+    if (self.ownedSession) {
+        [self.ownedSession invalidateAndCancel];
+        self.ownedSession = nil;
+    }
+}
 
 ## ✅ UIView+WebCache
 
@@ -55,7 +197,7 @@
                          completed:(nullable SDExternalCompletionBlock)completedBlock
                            context:(nullable NSDictionary<NSString *, id> *)context {
     
-   // 先cancel掉该控件上正在执行的operation
+   // 先cancel掉该控件上正在执行的 `SDWebImageCombinedOperation`类型 operation
     NSString *validOperationKey = operationKey ?: NSStringFromClass([self class]);
     [self sd_cancelImageLoadOperationWithKey:validOperationKey];
     objc_setAssociatedObject(self, &imageURLKey, url, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -79,7 +221,7 @@
         id <SDWebImageOperation> operation = [manager loadImageWithURL:url options:options progress:combinedProgressBlock completed:^(UIImage *image, NSData *data, NSError *error, SDImageCacheType cacheType, BOOL finished, NSURL *imageURL) {
             // ...
         }];
-        // 该方法将opertion对象放到一个NSMapTable中
+        // 该方法将opertion对象放到`operationDictionary` 容器中
         [self sd_setImageLoadOperation:operation forKey:validOperationKey];
     } else {
         // ...处理异常情况
@@ -766,9 +908,34 @@ didReceiveResponse:(NSURLResponse *)response
 }
 ```
 
+## ✅ 后台的操作的代码逻辑
+
+例如App切后台时要把数据保存到本地或者保存到服务器等操作。系统给的时间太短，就需要**向App申请更长的时间进行后台操作**。如果想在后台完成一个较长时间的任务，就必须调用 `UIApplication` 的 `beginBackgroundTaskWithExpirationHandler: 实例方法`，向 iOS 系统借些 app的运行时间:
+
+```objc
+#if SD_UIKIT
+        Class UIApplicationClass = NSClassFromString(@"UIApplication");
+        BOOL hasApplication = UIApplicationClass && [UIApplicationClass respondsToSelector:@selector(sharedApplication)];
+        if (hasApplication && [self shouldContinueWhenAppEntersBackground]) {
+            __weak __typeof__ (self) wself = self;
+            UIApplication * app = [UIApplicationClass performSelector:@selector(sharedApplication)];
+            self.backgroundTaskId = [app beginBackgroundTaskWithExpirationHandler:^{
+                __strong __typeof (wself) sself = wself;
+
+                if (sself) {
+                    [sself cancel];
+
+                    [app endBackgroundTask:sself.backgroundTaskId];
+                    sself.backgroundTaskId = UIBackgroundTaskInvalid;
+                }
+            }];
+        }
+#endif
+```
+
 ## ✅ SDWebImage常见问题
 
-### 如何确保失败的url不被重复请求？
+** Q: 如何确保失败的url不被重复请求？**
 
 ```objc
 @property (strong, nonatomic, nonnull) NSMutableSet<NSURL *> *failedURLs; // 记录失败的url
@@ -779,3 +946,114 @@ if (url) {
 }
 ```
 在 `SDWebImageManager` 执行 `loadImageWithURL...`时会先判断URL是否是 `isFailedUrl`
+
+** Q: 图片刷新问题：SDWebImage 在进行缓存时忽略了所有服务器返回的 `caching control` 设置，并且在缓存时没有做时间限制，这也就意味着图片 URL 必须是静态的了，要求服务器上一个 URL 对应的图片内容不允许更新。但是如果存储图片的服务器不由自己控制，也就是说 图片内容更新了，URL 却没有更新，这种情况怎么办？
+
+解决方案：在调用 `sd_setImageWithURL: placeholderImage: options:`方法时设置 options 参数为 `SDWebImageRefreshCached`，这样虽然会降低性能，但是下载图片时会照顾到服务器返回的 `caching control`。
+
+
+** Q: 每个download operation 的 progressBlock(下载进度) 和 completedBlock（下载结果）存储在什么数据结构下？**
+
+每个`SDWebImageDownloaderOperation`对象中维护一个`callbackBlocks`数组来管理 progressBlock 和 completedBlock
+```objc
+
+typedef NSMutableDictionary<NSString *, id> SDCallbacksDictionary;
+@property (strong, nonatomic, nonnull) NSMutableArray<SDCallbacksDictionary *> *callbackBlocks;
+
+- (nullable id)addHandlersForProgress:(nullable SDWebImageDownloaderProgressBlock)progressBlock
+                            completed:(nullable SDWebImageDownloaderCompletedBlock)completedBlock {
+    SDCallbacksDictionary *callbacks = [NSMutableDictionary new];
+    if (progressBlock) callbacks[kProgressCallbackKey] = [progressBlock copy];
+    if (completedBlock) callbacks[kCompletedCallbackKey] = [completedBlock copy];
+    LOCK(self.callbacksLock);
+    // callbackBlocks 数组，里面存的是callbacks字典
+    [self.callbackBlocks addObject:callbacks];
+    UNLOCK(self.callbacksLock);
+    return callbacks;
+}
+```
+
+** Q：UIView+WebCacheOperation中添加`operationDictionary`字典的作用？ **
+
+该字典使得每个UIView控件都有一个属于它自己的，用来管理下载/缓存任务的容器 （即：管理SDWebImageCombinedOperation类型operation对象的容器），这样就可以很方便的通过该字典容器拿到 SDWebImageCombinedOperation 对象，很方便的`cancle`该UIView控件上的**下载(downloadOperation)/缓存(cacheOperation)**任务
+
+这里的UIView控件包含它的派生类（UIImageView，UIButton...）
+
+**举个例子：**
+比如某个`UIImageView`控件需要下载`URL1`，正在下载的时候，突然改变下载的图片，换成下载`URL2`，这个时候，如果短时间内对这个`UIImageView`控件所要下载的图片URL进行多次改变URL3,URL4,URL5...那么当`URLn`才是这个`UIImageView`真正想要下载显示的URL的话，前面`n-1`个URL没有取消下载，就相当浪费资源，也不合理。
+
+这个问题在通过`UITableViewCell`来显示网络图片的时候就有很明显的体现，因为cell的重用机制。
+
+** Q：UIView+WebCache添加字符串属性`imageURLKey`的作用？ **
+
+使得每个`UIView`控件都有一个属于自己的url属性。
+**举个例子：**
+用`UITableViewCell`来显示网络图片时，因为cell重用，所以cell上面的`UIImageView`控件也是重用的。即url属性的值也是不断改变的。
+
+上面提到SDWebImage的做法是：当`UIImageView`对应的url改变了，会`cancel`掉它之前旧的url的下载任务。通过旧的url就可以找到旧的下载任务，然后把它cancle掉。
+
+**Q：如何实现的并发下载？ 即同时执行多个下载任务？**
+
+```objc
+ _downloadQueue = [NSOperationQueue new];
+_downloadQueue.maxConcurrentOperationCount = 6; // 并发队列
+
+// 将自定义的并发 operation 放到并发队列中，自动执行
+SDWebImageDownloaderOperation *operation = [self.URLOperations objectForKey:url];
+[self.downloadQueue addOperation:operation];
+```
+
+**Q:`SDWebImageDownloader`中如何保证操作`URLOperations`字典时的线程安全?**
+
+```objc
+#define LOCK(lock) dispatch_semaphore_wait(lock, DISPATCH_TIME_FOREVER);
+#define UNLOCK(lock) dispatch_semaphore_signal(lock);
+
+@property (strong, nonatomic, nonnull) dispatch_semaphore_t operationsLock; // a lock to keep the access to `URLOperations` thread-safe
+
+// 比如 
+LOCK(self.operationsLock);
+    SDWebImageDownloaderOperation *operation = [self.URLOperations objectForKey:url];
+    if (operation) {
+        BOOL canceled = [operation cancel:token.downloadOperationCancelToken];
+        if (canceled) {
+            [self.URLOperations removeObjectForKey:url];
+        }
+    }
+UNLOCK(self.operationsLock);
+```
+
+**Q:`SDWebImageDownloaderOperation`中如何保证操作`callbackBlocks`数组时的线程安全?**
+
+```objc
+#define LOCK(lock) dispatch_semaphore_wait(lock, DISPATCH_TIME_FOREVER);
+#define UNLOCK(lock) dispatch_semaphore_signal(lock);
+
+@property (strong, nonatomic, nonnull) dispatch_semaphore_t callbacksLock;
+
+// 比如 
+LOCK(self.callbacksLock);
+    [self.callbackBlocks addObject:callbacks];
+UNLOCK(self.callbacksLock);
+```
+
+**Q:`SDMemoryCache` 中的如何保证操作时的线程安全？**
+
+
+```objc
+#define LOCK(lock) dispatch_semaphore_wait(lock, DISPATCH_TIME_FOREVER);
+#define UNLOCK(lock) dispatch_semaphore_signal(lock);
+
+@property (nonatomic, strong, nonnull) NSMapTable<KeyType, ObjectType> *weakCache; // strong-weak cache
+@property (nonatomic, strong, nonnull) dispatch_semaphore_t weakCacheLock; // a lock to keep the access to `weakCache` thread-safe
+// 比如
+- (void)setObject:(id)obj forKey:(id)key cost:(NSUInteger)g {
+    [super setObject:obj forKey:key cost:g];
+    if (key && obj) {
+        // Store weak cache
+        LOCK(self.weakCacheLock);
+        [self.weakCache setObject:obj forKey:key];
+        UNLOCK(self.weakCacheLock);
+    }
+}
+```
