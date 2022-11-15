@@ -9,6 +9,33 @@
 
 我们常用的`UIImageView+WebCache`分类的`sd_setImageWithURL...`方法底层就是通过 `SDWebImageManager` 来完成工作的。
 
+## ✅ SDWebImageCombinedOperation 和 SDWebImageDownloaderOperation
+
+```objc
+@protocol SDWebImageOperation <NSObject>
+- (void)cancel;
+@end
+
+@interface SDWebImageCombinedOperation : NSObject <SDWebImageOperation>
+
+@property (assign, nonatomic, getter = isCancelled) BOOL cancelled;
+@property (strong, nonatomic, nullable) SDWebImageDownloadToken *downloadToken; // 每个下载请求的唯一标识
+@property (strong, nonatomic, nullable) NSOperation *cacheOperation;// 缓存操作
+@property (weak, nonatomic, nullable) SDWebImageManager *manager;
+
+@end
+
+@interface SDWebImageDownloaderOperation : NSOperation <SDWebImageDownloaderOperationInterface, SDWebImageOperation, NSURLSessionTaskDelegate, NSURLSessionDataDelegate>
+// ...
+@end
+```
+* 协议 `SDWebImageOperation` 只有一个`cancel`方法
+* `SDWebImageCombinedOperation` 内包含了缓存和下载操作
+* `SDWebImageManager` 内通过管理是一个一个 `SDWebImageCombinedOperation`类型的operation来完成的下载/缓存任务
+* `SDWebImageManager`的`loadImageWithURL...`方法返回一个 `SDWebImageCombinedOperation`类型的operation对象
+* `SDWebImageDownloader`的`downloadImageWithURL...`方法返回的是一个`SDWebImageDownloadToken`类型的downloadToken对象
+* `SDWebImageDownloader`内通过管理一个个 `SDWebImageDownloaderOperation` 类型的operation对象来完成下载操作，operation对象是加入到downloadQueue中
+
 ## ✅ UIView+WebCache
 
 ### 调用时序图
@@ -28,6 +55,7 @@
                          completed:(nullable SDExternalCompletionBlock)completedBlock
                            context:(nullable NSDictionary<NSString *, id> *)context {
     
+   // 先cancel掉该控件上正在执行的operation
     NSString *validOperationKey = operationKey ?: NSStringFromClass([self class]);
     [self sd_cancelImageLoadOperationWithKey:validOperationKey];
     objc_setAssociatedObject(self, &imageURLKey, url, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -58,6 +86,7 @@
     }
 }
 ```
+方法`loadImageWithURL` 返回这个 `SDWebImageCombinedOperation`类型的`operation`。
 
 ### UIView+WebCacheOperation
 
@@ -261,7 +290,11 @@ typedef NSMapTable<NSString *, id<SDWebImageOperation>> SDOperationsDictionary;
     return operation;
 }
 ```
-主要通过SDWebImageDownloader完成下载功能。
+主要通过`SDWebImageDownloader`完成下载功能。
+* 先判断URL是否是 `isFailedUrl`
+* 然后创建了一个 `SDWebImageCombinedOperation operation`；
+* 接着给 `operation.cacheOperation = xxx`; `operation.downloadToken = xxx`; 赋值等一系列操作
+* 最后返回这个operation
 
 ## ✅ SDWebImageDownloader
 
@@ -732,3 +765,17 @@ didReceiveResponse:(NSURLResponse *)response
     });
 }
 ```
+
+## ✅ SDWebImage常见问题
+
+### 如何确保失败的url不被重复请求？
+
+```objc
+@property (strong, nonatomic, nonnull) NSMutableSet<NSURL *> *failedURLs; // 记录失败的url
+if (url) {
+     LOCK(self.failedURLsLock);
+     isFailedUrl = [self.failedURLs containsObject:url];
+     UNLOCK(self.failedURLsLock);
+}
+```
+在 `SDWebImageManager` 执行 `loadImageWithURL...`时会先判断URL是否是 `isFailedUrl`
