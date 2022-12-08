@@ -37,7 +37,7 @@
 
 * 测试指针和地址 https://github.com/kepuna/Study/wiki/%E6%B5%8B%E8%AF%95%E6%8C%87%E9%92%88%E5%92%8C%E5%9C%B0%E5%9D%80
 * C语言基础知识 https://github.com/kepuna/Study/wiki/C%E8%AF%AD%E8%A8%80%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86
-* C++面向对象编程 https://github.com/kepuna/Study/wiki/C%E2%9E%95%E2%9E%95%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1%E7%BC%96%E7%A8%8B
+* C++基础知识 https://github.com/kepuna/Study/wiki/C%E2%9E%95%E2%9E%95%E5%9F%BA%E7%A1%80%E7%9F%A5%E8%AF%86
 * 深入C语言可变参数 https://github.com/kepuna/Study/wiki/%E6%B7%B1%E5%85%A5C%E8%AF%AD%E8%A8%80%E5%8F%AF%E5%8F%98%E5%8F%82%E6%95%B0
 
 ## ✅ FFmpeg
