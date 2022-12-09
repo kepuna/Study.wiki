@@ -24,7 +24,7 @@
 ### OC语言特性面试
 
 * objc4 750源代码结构 https://github.com/kepuna/Study/wiki/objc4-750%E6%BA%90%E4%BB%A3%E7%A0%81%E7%BB%93%E6%9E%84
-* objc源码 NSObject的结构 https://github.com/kepuna/Study/wiki/objc%E6%BA%90%E7%A0%81-NSObject%E7%9A%84%E7%BB%93%E6%9E%84
+* objc源码 NSObject的结构 https://github.com/kepuna/Study/wiki/objc4-750%E6%BA%90%E7%A0%81NSObject%E7%9A%84%E7%BB%93%E6%9E%84
 * 分类的本质 https://github.com/kepuna/Study/wiki/category%E6%9C%AC%E8%B4%A8%E5%AD%A6%E4%B9%A0
 * 关联对象的本质 https://github.com/kepuna/Study/wiki/%E5%85%B3%E8%81%94%E5%AF%B9%E8%B1%A1%E7%9A%84%E6%9C%AC%E8%B4%A8
 * KVC原理 https://github.com/kepuna/Study/wiki/KVC%E5%8E%9F%E7%90%86
