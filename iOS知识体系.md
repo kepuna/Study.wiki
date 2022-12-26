@@ -151,4 +151,8 @@
 * ImageIO框架 https://github.com/kepuna/Study/wiki/ImageIO%E6%A1%86%E6%9E%B6
 * 图片解码到渲染过程 https://github.com/kepuna/Study/wiki/%E5%9B%BE%E7%89%87%E8%A7%A3%E7%A0%81%E5%88%B0%E6%B8%B2%E6%9F%93%E8%BF%87%E7%A8%8B
 
+### 计算机基础
+
+* 操作系统基础
+
 以真题入手,分析其中的技术原理,然后分析企业级的实践来加深印象
