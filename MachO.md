@@ -182,3 +182,77 @@ struct fat_arch {
 上面显示该文件的类型为MH_EXECUTE，Load Commands的数量为21个，数一下确实是21个。
 ![image](https://user-images.githubusercontent.com/9129983/209605946-1960a47d-b327-4a23-8d84-eb6153d1048f.png)
 `mach_header`更多的是对`load Commands`的描述
+
+### 2、Load Commands
+
+![image](https://user-images.githubusercontent.com/9129983/209608011-dd933abd-3552-40e8-a31e-5342b6483760.png)
+
+这些 Load Commands 对应了什么呢? 我们以 arm64 为例
+![image](https://user-images.githubusercontent.com/9129983/209608798-aac928e6-2c9f-49e8-9010-aeb805a04c59.png)
+
+
+* `LC_SEGMENT_64(_PAGEZERO):` 空指针陷阱段，这里是记录的共享虚拟空间信息,它并不会占用实际的磁盘空间,只是一片虚拟内存,这里记录了它的位置和大小,这片空间一般用于置放空指针.
+* `LC_SEGMENT_64(_TEXT):` 只读数据段,记录了TEXT的起始位置和大小还有偏移值等信息,这些信息会告知具体的`TEXT段`在哪里.
+* `LC_SEGMENT_64(_DATA):`读写数据段,记录了`DATA段`的起始位置和大小还有偏移值等信息,这些信息会告知具体的DATA段在哪里.
+* `LC_SEGMENT_64(_LINKEDIT):`链接器使用段,这里记录了链接器(通常是`dyld`)需要的信息的位置.
+* `LC_DYLD_INFO_ONLY:`记录具体的链接器需要的信息,比如重定向,懒加载,绑定等.
+* `LC_SYMTAB:`符号表的信息,记录符号表的位置,偏移量,数据个数等,便于dyld使用LC_DYSYMTAB:符号表的额外信息,这些信息也会提供给dyld.
+* `LC_LOAD_DYLINKER:` 该字段标明我们的MachO是被谁加载进去的(通常是`dyld`）,包含链接器的位置信息等.
+* `LC_UUID:`Mach-O的唯一标识符.在分析奔溃信息时可以通过它对应上符号表文件
+* `LC_VERSION_MIN_IPHONES:` 该Mach-O运行的最低系统版本.
+* `LC_SOURCE_VERSION:`源代码版本信息.
+* `LC_MAIN:`入口地址.`dyld`会通过这个段去跳转程序的主入口.
+* `LC_ENCRYPTION_INFO_64:`加密标识,标识了是否被加密,加密内容的偏移及大小等.
+* `LC_LOAD_DYLIB:` 该字段标记了所有动态库的地址，只有在LC_LOAD_DYLIB中有标记，我们MachO外部的动态库（如：Framework）才能被dyld正确的引用，否则dyld不会主动加载
+* `LC_RPATH:`@rpath的路径信息.
+* `LC_FUNCTION_STARTS:`函数起始地址表.
+* `LC_DATA_IN_CODE:`代码段非指令的表.
+* `LC_CODE_SIGNATURE:`代码签名信息.
+
+#### LC_Type
+
+`Load commands` 是由很多的 `LC_Type` 组成的(在文件`loader.h`文件中查看), 列出前几种
+
+```c
+/* Constants for the cmd field of all load commands, the type */
+
+#define LC_SEGMENT  0x1 /* segment of this file to be mapped */
+#define LC_SYMTAB   0x2 /* link-edit stab symbol table info */
+#define LC_SYMSEG   0x3 /* link-edit gdb symbol table info (obsolete) */
+[...]
+```
+
+每个`LC_Type`都会有一个头部`load_command`， 其结构如下
+
+```c
+struct load_command {
+    uint32_t cmd;       /* type of load command */
+    uint32_t cmdsize;   /* total size of command in bytes */
+};
+```
+
+* `cmd ：` 当前Load command的类型
+* `cmdsize：` Load command的大小
+
+
+
+
+-------
+
+`Load Commands` 详细保存着加载指令的内容, 告诉链接器如何去加载这个 Mach-O 文件，`Load commands`紧跟在`Header`后，**加载Mach-O文件时会使用这里的数据来确定内存的分布**。
+
+`Load Commands`中记录了很多信息，包括动态链接器(比如dyld)的位置、程序的入口地址(main)、依赖库的信息、代码的位置、符号表的位置、动态符号表等等。其中 `_TEXT` 段（代码段）和 `_DATA` 段（数据段）是我们经常需要研究的。
+
+#### `_TEXT`段
+
+其实真正开始读取就是从 `_TEXT`段开始读取的，来看看 `_TEXT`段里都存放了什么?
+![image](https://user-images.githubusercontent.com/9129983/209608555-ae92f77e-1fe8-4b78-b1f1-0e3c796caddc.png)
+
+#### `_DATA`段
+
+`_DATA` 在内存中是紧跟在 `_TEXT` 段之后
+![image](https://user-images.githubusercontent.com/9129983/209608600-be8a448c-cfdb-4262-b6cd-35dddeaa0aa7.png)
+![image](https://user-images.githubusercontent.com/9129983/209608730-cdbd2fce-da1c-44e4-818b-5b19fb485bdb.png)
+
+
+
