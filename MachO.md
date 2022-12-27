@@ -85,3 +85,100 @@ Mach-O 文件结构包含了三部分：
 [MachOView已修复奔溃版源码下载](https://github.com/mythkiven/MachOView)
 [Hopper Disassembler下载地址，按照破解说明安装](http://www.ddooo.com/softdown/118723.htm)
 [dSYMTools符号化工具](https://github.com/answer-huang/dSYMTools)
+
+### 1、Headers
+
+每个MachO文件都会有个`Header`对这个MachO文件进行整体描述。根据你打包的选择的架构又分为`Fat Header` 和 `Mach Header`
+![image](https://user-images.githubusercontent.com/9129983/209602983-0e85376d-a740-49ff-a688-b4f862304bc3.png)
+`Architectures`和`valid Architectures` 的交集就是最后打的包的架构，`Architectures`后面是标准的架构，选择真机，将build改成release
+
+* Header 包含该二进制文件的`一般信息 字节顺序、架构类型、加载指令的数量`等。 快速确认一些信息，比如32位还是64位，对应的处理器是什么、文件类型是什么
+* 可以通过 `otool -h MachO文件` 查看它的头部信息， `otool -hv MachO文件` 查看更明确的头部信息
+![image](https://user-images.githubusercontent.com/9129983/209601922-4ba9df5f-85d0-44e2-b317-0c4dcce4c190.png)
+
+#### Fat Header 结构体
+
+```c
+struct fat_header {
+    uint32_t    magic;      /* FAT_MAGIC or FAT_MAGIC_64 */
+    uint32_t    nfat_arch;  /* number of structs that follow */
+};
+```
+
+* `magic：` 因为MachO有很多的文件类型，但起始几个字节的内容是固定的，**根据这几个字节的内容就可以确定文件类型**。因此，这几个字节的内容被称为`Magic
+number` 其值分2组分别为
+    -  FAT_CIGAM(0xbebafeca)、 FAT_MAGIC(0xcafebabe)和
+    -  FAT_CIGAM_64(0xbfbafeca)和FAT_MAGIC_64(0xcafebabf) 
+    -  值也就是大小端的区别
+<img width="614" alt="image" src="https://user-images.githubusercontent.com/9129983/209603840-e32f44cd-fb93-41ea-aee4-041dfe4d40e5.png">
+
+* `nfat_arch：`描述当前fat有多少个架构
+
+上面说到`fat_header`的`nfat_arch`会描述有多少个架构，其实架构的类型就是fat_arch类型的，结构如下
+
+```c
+struct fat_arch {
+    cpu_type_t  cputype;    /* cpu specifier (int) */
+    cpu_subtype_t   cpusubtype; /* machine specifier (int) */
+    uint32_t    offset;     /* file offset to this object file */
+    uint32_t    size;       /* size of this object file */
+    uint32_t    align;      /* alignment as a power of 2 */
+};
+```
+
+* `cputype`：说明CPU的类型
+    * 一般有CPU_TYPE_X86
+    * CPU_TYPE_X86_64
+    * CPU_TYPE_ARM64
+    * CPU_TYPE_ARM
+* `cpusubtype`： 对cpu类型的具体划分
+    * 一般有CPU_SUBTYPE_I386_ALL
+    * CPU_SUBTYPE_X86_ALL
+    * CPU_SUBTYPE_ARM_V7
+    * CPU_SUBTYPE_ARM_V7S
+* `offset`： 当前架构的偏移量
+* `size`：当前架构的大小
+* `align`：对齐大小
+
+#### Mach Header 结构体 
+![image](https://user-images.githubusercontent.com/9129983/209605824-c24227df-f2ce-4001-b8b1-449e7031f330.png)
+
+![image](https://user-images.githubusercontent.com/9129983/209605766-5a5f6a16-3f90-4f53-a27d-6b7e48acb093.png)
+
+* `magic `标志符 `0xfeedface` 是 32 位， `0xfeedfacf`是 64 位。
+* `cputype 和 cpusubtype` 确定 cpu 类型、平台
+* `filetype` 文件类型，可执行文件、符号文件（DSYM）、内核扩展等
+* `ncmds` 加载 Load Commands 的数量
+* `flags` dyld 加载的标志
+
+    * `MH_NOUNDEFS `目标文件没有未定义的符号，
+    * `MH_DYLDLINK` 目标文件是动态链接输入文件，不能被再次静态链接,
+    * `MH_SPLIT_SEGS` 只读 segments 和 可读写 segments 分离，
+    * `MH_NO_HEAP_EXECUTION` 堆内存不可执行…
+
+* flags：文件的表示信息，值如下：
+
+```c
+/* Constants for the flags field of the mach_header */
+#define    MH_NOUNDEFS 0x1     /* the object file has no undefinedreferences */
+#define    MH_INCRLINK 0x2     /* the object file is the output of an
+                       incremental link against a base file
+                       and can't be link edited again */
+#define MH_DYLDLINK    0x4     /* the object file is input for the
+                       dynamic linker and can't be staticly
+                       link edited again */
+#define MH_BINDATLOAD  0x8     /* the object file's undefined
+                       references are bound by the dynamic
+                       linker when loaded. */
+#define MH_PREBOUND    0x10        /* the file has its dynamic undefined
+                       references prebound. */
+#define MH_SPLIT_SEGS  0x20        /* the file has its read-only and
+                       read-write segments split */
+#define MH_LAZY_INIT   0x40        /* the shared library init routine is
+```
+
+可以使用otool查看
+![image](https://user-images.githubusercontent.com/9129983/209605897-79799912-a359-41e0-9669-eb708743b323.png)
+上面显示该文件的类型为MH_EXECUTE，Load Commands的数量为21个，数一下确实是21个。
+![image](https://user-images.githubusercontent.com/9129983/209605946-1960a47d-b327-4a23-8d84-eb6153d1048f.png)
+`mach_header`更多的是对`load Commands`的描述
