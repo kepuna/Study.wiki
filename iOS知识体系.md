@@ -127,6 +127,11 @@
 * 循环链表 https://github.com/kepuna/Study/wiki/%E5%BE%AA%E7%8E%AF%E9%93%BE%E8%A1%A8
 * 栈 https://github.com/kepuna/Study/wiki/%E6%A0%88
 * 队列 https://github.com/kepuna/Study/wiki/%E9%98%9F%E5%88%97
+* 哈希表 https://github.com/kepuna/Study/wiki/%E5%93%88%E5%B8%8C%E8%A1%A8%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F
+* 哈希冲突 https://www.hello-algo.com/chapter_hashing/hash_collision/
+* 哈希冲突常见处理 https://github.com/kepuna/Study/wiki/%E5%93%88%E5%B8%8C%E5%86%B2%E7%AA%81%E5%B8%B8%E8%A7%81%E8%A7%A3%E5%86%B3%E6%96%B9%E6%B3%95
+
+
 * 📖 剑指算法 https://github.com/kepuna/Study/wiki/%E5%89%91%E6%8C%87%E7%AE%97%E6%B3%95
 
 
