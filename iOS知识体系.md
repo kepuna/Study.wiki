@@ -120,7 +120,14 @@
 ### 算法
 
 * 复杂度分析 https://github.com/kepuna/Study/wiki/%E5%A4%8D%E6%9D%82%E5%BA%A6%E5%88%86%E6%9E%90
-* 剑指算法 https://github.com/kepuna/Study/wiki/%E5%89%91%E6%8C%87%E7%AE%97%E6%B3%95
+* 递归 https://github.com/kepuna/Study/wiki/%E9%80%92%E5%BD%92
+* 数组&动态数组 https://github.com/kepuna/Study/wiki/%E6%95%B0%E7%BB%84&%E5%8A%A8%E6%80%81%E6%95%B0%E7%BB%84
+* 链表 https://github.com/kepuna/Study/wiki/%E9%93%BE%E8%A1%A8-Linked-List
+* 双向链表 https://github.com/kepuna/Study/wiki/%E5%8F%8C%E5%90%91%E9%93%BE%E8%A1%A8
+* 循环链表 https://github.com/kepuna/Study/wiki/%E5%BE%AA%E7%8E%AF%E9%93%BE%E8%A1%A8
+* 栈 https://github.com/kepuna/Study/wiki/%E6%A0%88
+* 队列 https://github.com/kepuna/Study/wiki/%E9%98%9F%E5%88%97
+* 📖 剑指算法 https://github.com/kepuna/Study/wiki/%E5%89%91%E6%8C%87%E7%AE%97%E6%B3%95
 
 
 ### 第三方库
