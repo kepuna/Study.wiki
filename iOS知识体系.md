@@ -119,12 +119,9 @@
 
 ### 算法
 
-* 字符串反转
-* 链表反转
-* 有序数组合并
-* Hash算法
-* 查找两个子视图的共同父视图
-* 求无序数组当中的中位数
+* 复杂度分析 https://github.com/kepuna/Study/wiki/%E5%A4%8D%E6%9D%82%E5%BA%A6%E5%88%86%E6%9E%90
+* 剑指算法 https://github.com/kepuna/Study/wiki/%E5%89%91%E6%8C%87%E7%AE%97%E6%B3%95
+
 
 ### 第三方库
 
