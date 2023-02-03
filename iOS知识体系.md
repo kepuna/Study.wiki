@@ -126,6 +126,7 @@
 * 双向链表 https://github.com/kepuna/Study/wiki/%E5%8F%8C%E5%90%91%E9%93%BE%E8%A1%A8
 * 循环链表 https://github.com/kepuna/Study/wiki/%E5%BE%AA%E7%8E%AF%E9%93%BE%E8%A1%A8
 * 栈 https://github.com/kepuna/Study/wiki/%E6%A0%88
+* 单调栈 https://github.com/kepuna/Study/wiki/%E5%8D%95%E8%B0%83%E6%A0%88
 * 队列 https://github.com/kepuna/Study/wiki/%E9%98%9F%E5%88%97
 * 哈希表 https://github.com/kepuna/Study/wiki/%E5%93%88%E5%B8%8C%E8%A1%A8%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F
 * 哈希冲突 https://www.hello-algo.com/chapter_hashing/hash_collision/
