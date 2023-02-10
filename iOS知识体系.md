@@ -149,7 +149,7 @@
 
 #### 算法刷题
 
-* 📖 剑指算法 https://github.com/kepuna/Study/wiki/%E5%89%91%E6%8C%87%E7%AE%97%E6%B3%95
+* 📖 LeetCode算法 https://github.com/kepuna/Study/wiki/%E5%8A%9B%E6%89%A3%E5%88%B7%E9%A2%98-%E7%AE%80%E5%8D%95
 
 
 ### 第三方库
