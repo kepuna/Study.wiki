@@ -136,6 +136,8 @@
 * 二叉搜索树 https://github.com/kepuna/Study/wiki/%E4%BA%8C%E5%8F%89%E6%90%9C%E7%B4%A2%E6%A0%91
 * 平衡二叉搜索树 https://github.com/kepuna/Study/wiki/%E5%B9%B3%E8%A1%A1%E4%BA%8C%E5%8F%89%E6%9F%A5%E6%89%BE%E6%A0%91
 
+* 分治 https://github.com/kepuna/Study/wiki/%E5%88%86%E6%B2%BB
+
 #### 排序
 
 * 排序-概述 https://github.com/kepuna/Study/wiki/%E6%8E%92%E5%BA%8F-%E6%A6%82%E8%BF%B0
