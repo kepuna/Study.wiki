@@ -140,6 +140,8 @@
 
 #### 排序
 
+* 二分查找 https://github.com/kepuna/Study/wiki/%E4%BA%8C%E5%88%86%E6%9F%A5%E6%89%BE
+
 * 排序-概述 https://github.com/kepuna/Study/wiki/%E6%8E%92%E5%BA%8F-%E6%A6%82%E8%BF%B0
 * 冒泡排序 https://github.com/kepuna/Study/wiki/%E5%86%92%E6%B3%A1%E6%8E%92%E5%BA%8F
 * 快速排序 https://github.com/kepuna/Study/wiki/%E5%BF%AB%E9%80%9F%E6%8E%92%E5%BA%8F
