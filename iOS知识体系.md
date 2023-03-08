@@ -137,6 +137,9 @@
 * 平衡二叉搜索树 https://github.com/kepuna/Study/wiki/%E5%B9%B3%E8%A1%A1%E4%BA%8C%E5%8F%89%E6%9F%A5%E6%89%BE%E6%A0%91
 
 * 分治 https://github.com/kepuna/Study/wiki/%E5%88%86%E6%B2%BB
+* 回溯 https://github.com/kepuna/Study/wiki/%E5%9B%9E%E6%BA%AF%E6%B3%95
+* 贪心
+* 动态规划
 
 #### 排序
 
