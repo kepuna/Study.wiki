@@ -1,3 +1,7 @@
+## ✅ 游戏开发
+
+* 游戏开发中的数学知识
+
 ## ✅ iOS技术点
 
 * ❤️ 知识体系结构 https://github.com/kepuna/Study/wiki/iOS%E7%9F%A5%E8%AF%86%E4%BD%93%E7%B3%BB
