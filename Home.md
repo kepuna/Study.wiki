@@ -35,6 +35,7 @@
 * Shell正则表达式 https://github.com/kepuna/Study/wiki/Shell%E6%AD%A3%E5%88%99%E8%A1%A8%E8%BE%BE%E5%BC%8F
 * Shell命令遇到错误汇总 https://github.com/kepuna/Study/wiki/Shell%E5%91%BD%E4%BB%A4%E9%81%87%E5%88%B0%E9%94%99%E8%AF%AF%E6%B1%87%E6%80%BB
 * vim操作指南 https://github.com/kepuna/Study/wiki/vim%E6%93%8D%E4%BD%9C%E6%8C%87%E5%8D%97
+* Shell不同环境PATH配置 https://github.com/kepuna/Study/wiki/Shell%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE%E5%8C%85%E5%90%ABPATH
 * MAC设置环境变量PATH 和查看PATH https://github.com/kepuna/Study/wiki/MAC%E8%AE%BE%E7%BD%AE%E7%8E%AF%E5%A2%83%E5%8F%98%E9%87%8FPATH-%E5%92%8C%E6%9F%A5%E7%9C%8BPATH
 
 ## ✅ C/C++学习
