@@ -31,12 +31,12 @@
 
 如果用这个公式去生成图片, 基本上就能得到一个效果非常可控作品了。当然，这个公式里除了主体的内容一定要写，其它部分可以选择性的写，美术风格建议写一下，如果你对画面有什么特殊的要求，构图和细节可以考虑写一下…
 
-✅ 输入prompts的常用工具：
+## ✅ 输入prompts的常用工具：
 
 midlibrary 网站： https://www.midlibrary.io/ （包含艺术家、不同艺术、美术风格）
 img2prompt网站 ：https://replicate.com/methexis-inc/img2prompt
 
-✅ 标准化提示词
+## ✅ 标准化提示词
 
 ```
 delicate decorations 精致的装饰品 ; 华丽的装饰
@@ -48,3 +48,5 @@ Pop mart toy style （泡泡玛特风格,
 3D chibi （3D Q版）,
 C4D render with raytracing （C4D渲染器，有光线追踪）
 ```
+
+## ✅ CGgame游戏建筑风格
