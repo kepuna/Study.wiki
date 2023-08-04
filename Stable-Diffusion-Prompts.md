@@ -47,6 +47,37 @@ illustration style(插画风 ),
 Pop mart toy style （泡泡玛特风格, 
 3D chibi （3D Q版）,
 C4D render with raytracing （C4D渲染器，有光线追踪）
+CGgame building gsw 游戏制作技术
+perfect lighting：完美的灯光
+Cowboy Shot： 牛仔镜头
+hyperrealism：超现实感
+dramatic lighting：戏剧性灯光
+sharp focus 锐利的焦点
+garden background：花园的背景
 ```
 
 ## ✅ CGgame游戏建筑风格
+
+![image](https://github.com/kepuna/Study/assets/9129983/b56e9043-0a57-4a24-8b17-9e0f651287ec)
+
+直出
+```
+(masterpiece, best quality,  aesthetic:1.2),CGgame building gsw, (black background,best  structure:1.5), stairs, east asian architecture, no humans, shrine, 
+<lora:CGgamebuilding gsw_20230706164254:1>
+
+(low quality:2),(blurry:2.0),bad structure,  monochrome,lowres, watermark ,EasyNegative, multiple view,ng_deepnegative_v1_75t,blurry, signature, watermark, username verybadimagenegative_v1.3
+
+
+Model: ReV Animated_revAnimated_v122, Sampler: Euler a ，Steps: 30 ，Size: 800x800 
+```
+通过“后期处理” 放大2倍：
+![image](https://github.com/kepuna/Study/assets/9129983/5f828a25-0133-4c1d-ad2f-b38f04d1e6b2)
+
+也可以 ☑️ 高分辨率修复直出高清大图
+Hires steps: 20, Hires upscale: 1.65, Hires upscaler: R-ESRGAN 4x+ Anime6B
+
+下面是不加LoRa的效果：
+
+<img width="757" alt="image" src="https://github.com/kepuna/Study/assets/9129983/83d684b1-d560-4b46-a88e-77eb4f43df7d">
+
+
