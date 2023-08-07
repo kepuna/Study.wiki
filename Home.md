@@ -1,6 +1,7 @@
 ## ✅ 游戏开发
 
 * 游戏开发中的数学知识
+* Blender入门 https://github.com/kepuna/Study/wiki/Blender
 
 ## ✅ iOS技术点
 
