@@ -1,7 +1,15 @@
 
-机器语言是计算机能够识别的唯一语言，所以像`OC` 这种高级编程语言想要成为可执行文件需要先编译为汇编语言再汇编为机器语言，但是 `OC` 并不能直接编译为汇编语言，而是要先转写为`C/C++`语言，再进行编译和汇编的操作，从 `OC` 到 `C/C++`的过渡就是由 `Runtime` 来实现的。`Runtime` 将数据类型的确定由编译时推迟到了运行时。
+## ✅ 为什么要有`Runtime`？
 
-预览`objc`源码（基于源码`objc4-750`）中的 `objc-runtime-new.h` 文件你会发现很长，我总结了一下，大概包含了如下这些数据结构：
+机器语言是计算机能够识别的唯一语言。所以，像`OC` 这类高级语言想要被计算机识别，必须转换成机器语言。高级语言无法直接转换成机器语言，需要先变成汇编语言，汇编语言才能转换成机器语言。但是`OC` 并不能直接转换成汇编语言，需要先转换成`C/C++`语言，再由`C/C++`转换成汇编语言，最后由汇编语言转换成机器语言。
+
+<img width="765" alt="image" src="https://github.com/kepuna/Study/assets/9129983/56303744-f5af-418f-b416-2d08e340505a">
+
+从 `OC` 到 `C/C++`的过渡就是由 `Runtime` 来实现的。`Runtime` 将数据类型的确定由编译时推迟到了运行时。
+
+
+预览`objc4-750`源码的 `objc-runtime-new.h` 大概包含如下数据结构：
+
 
 ```c++
 struct bucket_t {...}
@@ -32,12 +40,14 @@ struct category_t {...}
 struct objc_super2 {...}
 struct message_ref_t {...}
 ```
-## Runtime中常见数据结构
+## ✅ Runtime中常见数据结构
 
 ### `objc_class`数据结构
+
 ```c++
 // objc-runtime-new.h （OC 2.0）
 // 可见`Class类型`的定义：Class本质其实就是一个结构体
+
 typedef struct objc_class *Class;
 struct objc_class : objc_object {
     // Class ISA;
@@ -45,6 +55,7 @@ struct objc_class : objc_object {
     cache_t cache;     // 用于加快方法调用     
     class_data_bits_t bits;  // class_rw_t * plus custom rr/alloc flags
 
+    // get、set 方法
     class_rw_t *data() { 
         return bits.data();
     }
@@ -55,6 +66,7 @@ struct objc_class : objc_object {
 }
 ```
 ### `objc_object`数据结构
+
 ```c++
 // objc-private.h （OC 2.0）
 struct objc_object {
@@ -68,6 +80,7 @@ public:
 ```
 
 ### `isa_t`数据结构
+
 ```c++
 // objc-private.h
 union isa_t {
@@ -86,6 +99,7 @@ union isa_t {
 `isa_t`是一个联合体，这意味着 `isa_t` 中保存的既可以是一个 `Class`类型的指针，也可以是一个 64位的 `bits`，但在某一个时刻，只能保存二者中的一个。
 
 ### `cache_t`数据结构
+
 ```c++
 // objc-runtime-new.h （OC 2.0）
 struct cache_t {
@@ -105,6 +119,7 @@ public:
 ```
 
 ### `bucket_t`数据结构
+
 ```c++
 // objc-runtime-new.h （OC 2.0）
 struct bucket_t {
@@ -136,6 +151,7 @@ typedef uint16_t mask_t;
 ```
 
 ### `class_data_bits_t`数据结构
+
 ```c++
 // objc-runtime-new.h （OC 2.0）
 struct class_data_bits_t {
@@ -163,10 +179,12 @@ public:
     // 省略部分函数
 }
 ```
+
 这个结构体中的成员和 `isa_t` 结构体相同，都是通过一个 64 位的` bits` 储存信息
 通过 `data() `和 `setData()` 可知，class_data_bits_t 其实是对  `class_data_bits  `进行了包装
 
 ### `class_rw_t`数据结构
+
 ```c++
 // objc-runtime-new.h （OC 2.0
 struct class_rw_t {
@@ -229,7 +247,7 @@ struct method_t {
     };
 };
 ```
-## 画图总结
+## ✅ 画图总结
 
 ### `objc_class`结构图
 ![image](https://user-images.githubusercontent.com/9129983/195493165-b02a1f4e-c75d-4370-8d84-a09856c7b68c.png)
